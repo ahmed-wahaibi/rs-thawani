@@ -92,3 +92,40 @@ async fn list_should_fail_for_a_missing_customer() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+async fn delete_should_send_delete_for_the_card() {
+    let server = MockServer::start().await;
+    Mock::given(method("DELETE"))
+        .and(path("/api/v1/payment_methods/card_abc"))
+        .and(header("thawani-api-key", "secret"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "success": true, "code": 2003, "description": "Payment method deleted successfully"
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let result = client(&server).payment_methods().delete("card_abc").await;
+
+    assert!(result.is_ok());
+}
+
+#[tokio::test]
+async fn delete_should_report_a_missing_card_as_not_found() {
+    let server = MockServer::start().await;
+    Mock::given(method("DELETE"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "success": false, "code": 4003, "description": "Payment method not found"
+        })))
+        .mount(&server)
+        .await;
+
+    let error = client(&server)
+        .payment_methods()
+        .delete("card_missing")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

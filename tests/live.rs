@@ -458,3 +458,15 @@ async fn list_payment_methods_of_a_missing_customer_is_not_found() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn delete_missing_payment_method_is_not_found() {
+    let error = Client::sandbox()
+        .payment_methods()
+        .delete("card_does_not_exist")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

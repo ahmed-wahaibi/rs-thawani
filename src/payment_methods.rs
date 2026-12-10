@@ -2,6 +2,7 @@
 
 use reqwest::Method;
 use serde::Deserialize;
+use serde::de::IgnoredAny;
 
 use crate::{Client, Error, Result, number_or_string};
 
@@ -65,5 +66,14 @@ impl PaymentMethods<'_> {
             }
             other => other,
         }
+    }
+
+    /// Removes a saved card.
+    pub async fn delete(&self, card_id: &str) -> Result<()> {
+        let request = self
+            .client
+            .request(Method::DELETE, &["payment_methods", card_id]);
+        self.client.execute::<IgnoredAny>(request).await?;
+        Ok(())
     }
 }
