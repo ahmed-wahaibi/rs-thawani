@@ -60,6 +60,10 @@ impl CreateRefund {
 
     /// Refunds only part of the payment, in baisa. Thawani requires the
     /// amount when the refund is asked for a day or more after the payment.
+    ///
+    /// On the day of the payment Thawani ignores this and gives back the
+    /// whole payment. Always read [`Refund::amount`] to see what was
+    /// actually refunded.
     pub fn amount(mut self, amount: u64) -> Self {
         self.amount = Some(amount);
         self
@@ -105,6 +109,9 @@ impl Refunds<'_> {
 
     /// Refunds a payment. Thawani answers with code `4301` when the payment
     /// was already refunded and `4300` when a refund is not allowed.
+    ///
+    /// A refund made on the day of the payment is a void: the whole payment
+    /// goes back, whatever amount was asked for.
     pub async fn create(&self, refund: &CreateRefund) -> Result<Refund> {
         let request = self.client.request(Method::POST, &["refunds"]).json(refund);
         self.client.execute(request).await

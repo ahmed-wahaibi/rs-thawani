@@ -130,3 +130,35 @@ async fn create_should_surface_the_already_refunded_code() {
 
     assert_eq!(error.as_api().unwrap().code, Some(4301));
 }
+
+#[tokio::test]
+async fn create_should_read_a_same_day_refund_that_ignored_the_amount() {
+    // Captured from the sandbox: 400 baisa of a 1000 baisa payment was asked
+    // for on the day of the payment. Thawani voided the whole payment.
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(body_json(json!({
+            "payment_id": "2026121085919",
+            "reason": "rs-thawani issue 28",
+            "metadata": {"issue": "28"},
+            "amount": 400
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("refund_created")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let refund = client(&server)
+        .refunds()
+        .create(
+            &CreateRefund::new("2026121085919", "rs-thawani issue 28")
+                .metadata("issue", "28")
+                .amount(400),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(refund.amount, 1000);
+    assert_eq!(refund.refund_id, "2026121085921");
+    assert_eq!(refund.status, TransactionStatus::Successful);
+}

@@ -265,6 +265,8 @@ for you.
   you an empty list.
 - Thawani does not check `client_customer_id` for uniqueness. Creating the
   same customer twice gives you two customers.
+- A refund on the day of the payment always returns the whole payment, even
+  if you ask for part of it. Check `refund.amount` to see what was refunded.
 - Payment status is `successful` from the API and `Successful` in webhooks.
   Both parse to the same value.
 
@@ -291,11 +293,8 @@ let client = Client::new("secret", "publishable", Environment::Uat)
 ## Project status
 
 Every endpoint in Thawani's public API reference is implemented and tested.
-All of them were checked against the sandbox, with three exceptions that need
-a card payment made in a browser first: a successful refund, a successful
-payment intent charge, and the exact shape of a saved card. Those follow the
-documentation and are tracked in the
-[issues](https://github.com/ahmed-wahaibi/rs-thawani/issues).
+All of them were checked against the sandbox, including a real card payment,
+a saved card, a payment intent on that card and a refund.
 
 Webhook parsing is built from the sample bodies in Thawani's docs.
 
