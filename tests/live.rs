@@ -370,3 +370,15 @@ async fn retrieve_missing_payment_is_not_found() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_missing_refund_is_not_found() {
+    let error = Client::sandbox()
+        .refunds()
+        .retrieve("999")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}
