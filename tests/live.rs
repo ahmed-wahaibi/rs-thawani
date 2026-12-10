@@ -263,3 +263,31 @@ async fn list_customers_page_zero_is_the_first_page() {
 
     assert_eq!(result.unwrap().len(), 1);
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn delete_customer() {
+    let client = Client::sandbox();
+    let created = client
+        .customers()
+        .create(&unique("delete-customer"))
+        .await
+        .unwrap();
+
+    client.customers().delete(&created.id).await.unwrap();
+
+    let after = client.customers().retrieve(&created.id).await;
+    assert!(after.unwrap_err().is_not_found());
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn delete_missing_customer_is_not_found() {
+    let error = Client::sandbox()
+        .customers()
+        .delete("cus_does_not_exist")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

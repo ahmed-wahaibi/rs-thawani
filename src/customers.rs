@@ -2,6 +2,7 @@
 
 use reqwest::Method;
 use serde::Deserialize;
+use serde::de::IgnoredAny;
 use serde_json::json;
 
 use crate::{ApiError, Client, Result};
@@ -70,5 +71,14 @@ impl Customers<'_> {
             .request(Method::GET, &["customers"])
             .query(&[("limit", limit), ("skip", page.max(1))]);
         self.client.execute(request).await
+    }
+
+    /// Removes a customer.
+    pub async fn delete(&self, customer_id: &str) -> Result<()> {
+        let request = self
+            .client
+            .request(Method::DELETE, &["customers", customer_id]);
+        self.client.execute::<IgnoredAny>(request).await?;
+        Ok(())
     }
 }

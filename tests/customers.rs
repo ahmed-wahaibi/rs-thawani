@@ -95,3 +95,43 @@ async fn list_should_ask_for_the_first_page_when_given_page_zero() {
 
     assert!(result.is_ok());
 }
+
+#[tokio::test]
+async fn delete_should_send_delete_for_the_customer() {
+    let server = MockServer::start().await;
+    Mock::given(method("DELETE"))
+        .and(path("/api/v1/customers/cus_4an7764RAw7Mddl1"))
+        .and(header("thawani-api-key", "secret"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "success": true, "code": 2003, "description": "Customer deleted successfully"
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let result = client(&server)
+        .customers()
+        .delete("cus_4an7764RAw7Mddl1")
+        .await;
+
+    assert!(result.is_ok());
+}
+
+#[tokio::test]
+async fn delete_should_report_a_missing_customer_as_not_found() {
+    let server = MockServer::start().await;
+    Mock::given(method("DELETE"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "success": false, "code": 4003, "description": "Customer not found"
+        })))
+        .mount(&server)
+        .await;
+
+    let error = client(&server)
+        .customers()
+        .delete("cus_missing")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}
