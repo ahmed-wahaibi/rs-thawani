@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "code": 2001,
+  "description": "Customer added successfully",
+  "data": {
+    "id": "cus_4an7764RAw7Mddl1",
+    "customer_client_id": "rs-thawani-probe-1796890315"
+  }
+}

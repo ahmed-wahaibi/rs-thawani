@@ -18,6 +18,19 @@ fn unique(prefix: &str) -> String {
     format!("rs-thawani-{prefix}-{nanos}")
 }
 
+/// Removes a customer made by a test. Uses a plain HTTP call so tests do
+/// not depend on endpoints that are tested elsewhere.
+async fn cleanup_customer(_client: &Client, customer_id: &str) -> reqwest::Result<()> {
+    reqwest::Client::new()
+        .delete(format!(
+            "https://uatcheckout.thawani.om/api/v1/customers/{customer_id}"
+        ))
+        .header("thawani-api-key", "rRQ26GcsZzoEhbrP2HZvLYDbn9C9et")
+        .send()
+        .await?;
+    Ok(())
+}
+
 fn new_session(reference: &str) -> CreateSession {
     CreateSession::new(reference)
         .success_url("https://example.com/success")
@@ -180,4 +193,19 @@ async fn cancel_session() {
         .await
         .unwrap();
     assert_eq!(fetched.payment_status, PaymentStatus::Cancelled);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn create_customer() {
+    let client = Client::sandbox();
+    let reference = unique("customer");
+
+    let customer = client.customers().create(&reference).await.unwrap();
+
+    assert!(customer.id.starts_with("cus_"));
+    assert_eq!(customer.customer_client_id, reference);
+    // Leave the shared sandbox as we found it. Deleting is covered by its
+    // own test, so a failure here is not this test's concern.
+    let _ = cleanup_customer(&client, &customer.id).await;
 }
