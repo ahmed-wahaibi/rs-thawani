@@ -1,6 +1,7 @@
 //! Payment intents: charging a saved card without the checkout page.
 
 use reqwest::Method;
+use reqwest::header::CONTENT_LENGTH;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -175,6 +176,20 @@ impl PaymentIntents<'_> {
             .client
             .request(Method::GET, &["payment_intents"])
             .query(&[("limit", limit), ("skip", page.max(1))]);
+        self.client.execute(request).await
+    }
+
+    /// Cancels a payment intent and returns it in its cancelled state.
+    pub async fn cancel(&self, payment_intent_id: &str) -> Result<PaymentIntent> {
+        // Thawani answers HTTP 411 unless a POST states its length, and
+        // reqwest leaves the header out when there is no body.
+        let request = self
+            .client
+            .request(
+                Method::POST,
+                &["payment_intents", payment_intent_id, "cancel"],
+            )
+            .header(CONTENT_LENGTH, 0);
         self.client.execute(request).await
     }
 }

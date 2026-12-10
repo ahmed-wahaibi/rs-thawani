@@ -576,3 +576,19 @@ async fn list_payment_intents() {
 
     assert_eq!(intents.len(), 50);
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn cancel_payment_intent() {
+    let client = Client::sandbox();
+    let created = client
+        .payment_intents()
+        .create(&new_payment_intent(&unique("intent-cancel")))
+        .await
+        .unwrap();
+
+    let cancelled = client.payment_intents().cancel(&created.id).await.unwrap();
+
+    assert_eq!(cancelled.id, created.id);
+    assert_eq!(cancelled.status, PaymentIntentStatus::Cancelled);
+}

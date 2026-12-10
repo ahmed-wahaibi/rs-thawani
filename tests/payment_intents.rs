@@ -151,3 +151,25 @@ async fn list_should_send_the_page_number_as_skip() {
     assert_eq!(intents[1].status, PaymentIntentStatus::Cancelled);
     assert!(intents[1].metadata.is_empty());
 }
+
+#[tokio::test]
+async fn cancel_should_post_with_a_zero_content_length() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path(
+            "/api/v1/payment_intents/pi_dVEoYwWcFGUBq4Ppj1Rt/cancel",
+        ))
+        .and(header("content-length", "0"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent_cancelled")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let intent = client(&server)
+        .payment_intents()
+        .cancel("pi_dVEoYwWcFGUBq4Ppj1Rt")
+        .await
+        .unwrap();
+
+    assert_eq!(intent.status, PaymentIntentStatus::Cancelled);
+}
