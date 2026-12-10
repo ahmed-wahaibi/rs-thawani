@@ -204,4 +204,13 @@ impl Checkout<'_> {
     pub fn payment_url(&self, session_id: &str) -> String {
         self.client.payment_url(session_id)
     }
+
+    /// Fetches a session by its Thawani id. Use this after the customer
+    /// returns to your success URL to confirm the payment really went through.
+    pub async fn retrieve(&self, session_id: &str) -> Result<Session> {
+        let request = self
+            .client
+            .request(Method::GET, &["checkout", "session", session_id]);
+        self.client.execute(request).await
+    }
 }

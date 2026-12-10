@@ -76,3 +76,35 @@ async fn payment_url_opens_the_hosted_page() {
 
     assert!(page.status().is_success());
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_session() {
+    let client = Client::sandbox();
+    let created = client
+        .checkout()
+        .create(&new_session(&unique("retrieve")))
+        .await
+        .unwrap();
+
+    let fetched = client
+        .checkout()
+        .retrieve(&created.session_id)
+        .await
+        .unwrap();
+
+    assert_eq!(fetched.session_id, created.session_id);
+    assert_eq!(fetched.invoice, created.invoice);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_missing_session_is_not_found() {
+    let error = Client::sandbox()
+        .checkout()
+        .retrieve("checkout_does_not_exist")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

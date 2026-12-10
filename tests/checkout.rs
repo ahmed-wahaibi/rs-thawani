@@ -120,3 +120,42 @@ fn payment_url_should_never_contain_the_secret_key() {
             .contains("secret")
     );
 }
+
+#[tokio::test]
+async fn retrieve_should_get_the_session_by_id() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/checkout/session/checkout_abc"))
+        .and(header("thawani-api-key", "secret"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let session = client(&server)
+        .checkout()
+        .retrieve("checkout_abc")
+        .await
+        .unwrap();
+
+    assert_eq!(session.client_reference_id, "rs-thawani-probe-1796889630");
+}
+
+#[tokio::test]
+async fn retrieve_should_report_a_missing_session_as_not_found() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "success": false, "code": 4003, "description": "session not found"
+        })))
+        .mount(&server)
+        .await;
+
+    let error = client(&server)
+        .checkout()
+        .retrieve("checkout_missing")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}
