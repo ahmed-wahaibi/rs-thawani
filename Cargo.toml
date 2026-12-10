@@ -1,12 +1,12 @@
 [package]
-name = "thawani"
+name = "rs-thawani"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Async Rust client for the Thawani Pay checkout API (Oman)"
 license = "MIT"
 repository = "https://github.com/ahmed-wahaibi/rs-thawani"
-documentation = "https://docs.rs/thawani"
+documentation = "https://docs.rs/rs-thawani"
 readme = "README.md"
 keywords = ["thawani", "payments", "oman", "checkout", "sdk"]
 categories = ["api-bindings", "web-programming::http-client", "asynchronous"]

@@ -7,7 +7,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use thawani::{Client, CreateSession, PaymentStatus};
+use rs_thawani::{Client, CreateSession, PaymentStatus};
 
 /// A reference nobody else in the shared sandbox will be using.
 fn unique(prefix: &str) -> String {

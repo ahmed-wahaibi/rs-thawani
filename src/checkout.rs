@@ -85,7 +85,7 @@ impl Session {
 /// The products must add up to 100 baisa or more.
 ///
 /// ```
-/// use thawani::CreateSession;
+/// use rs_thawani::CreateSession;
 ///
 /// let request = CreateSession::new("order-1042")
 ///     .success_url("https://shop.example/thanks")

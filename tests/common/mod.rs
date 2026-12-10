@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
+use rs_thawani::{Client, Environment};
 use serde_json::Value;
-use thawani::{Client, Environment};
 use wiremock::MockServer;
 
 /// A client pointed at the mock server.

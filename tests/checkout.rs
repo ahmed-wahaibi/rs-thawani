@@ -1,8 +1,8 @@
 mod common;
 
 use common::{client, fixture};
+use rs_thawani::{Client, CreateSession, Environment, PaymentStatus};
 use serde_json::json;
-use thawani::{Client, CreateSession, Environment, PaymentStatus};
 use wiremock::matchers::{body_json, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 

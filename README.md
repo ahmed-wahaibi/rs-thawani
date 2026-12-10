@@ -1,4 +1,4 @@
-# thawani
+# Rust Thawani Client
 
 An unofficial async Rust client for [Thawani Pay](https://thawani.om), the Omani payment gateway.
 

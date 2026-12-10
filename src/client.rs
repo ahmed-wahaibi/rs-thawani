@@ -37,7 +37,7 @@ impl Environment {
 /// and pass it around.
 ///
 /// ```
-/// use thawani::{Client, Environment};
+/// use rs_thawani::{Client, Environment};
 ///
 /// let client = Client::new("secret key", "publishable key", Environment::Production);
 /// ```
