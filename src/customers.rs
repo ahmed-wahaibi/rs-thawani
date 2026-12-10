@@ -60,4 +60,15 @@ impl Customers<'_> {
             .into()
         })
     }
+
+    /// Lists customers. `limit` is the page size and `page` starts at 1.
+    pub async fn list(&self, limit: u32, page: u32) -> Result<Vec<Customer>> {
+        // Thawani calls this parameter `skip`, but it is a page number that
+        // starts at 1. Sending 0 makes the API answer HTTP 500.
+        let request = self
+            .client
+            .request(Method::GET, &["customers"])
+            .query(&[("limit", limit), ("skip", page.max(1))]);
+        self.client.execute(request).await
+    }
 }

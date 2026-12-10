@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "code": 2000,
+  "description": "Customers retrieved successfully",
+  "data": [
+    {
+      "id": "cus_varLYnm2MWc8YfGW",
+      "customer_client_id": "6f5fdbe8-65fe-44e7-b886-b367edcb1564"
+    },
+    {
+      "id": "cus_7DIvJrjl4PZadCJ6",
+      "customer_client_id": "58e11cf8-3e61-4c1f-88b2-b0f145f3f878"
+    }
+  ]
+}

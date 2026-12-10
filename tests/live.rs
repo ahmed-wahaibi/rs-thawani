@@ -173,9 +173,8 @@ async fn list_sessions() {
     let second_single = client.checkout().list(1, 2).await.unwrap();
 
     assert_eq!(big_page.len(), 50);
-    // `skip` is a page number: page 2 of size 1 is the second session.
-    // Compared by position rather than id so a session created by someone
-    // else between the two calls is unlikely to matter.
+    // Only sizes are compared: other integrations create sessions in the
+    // shared sandbox all the time, so ids shift between calls.
     assert_eq!(first_two.len(), 2);
     assert_eq!(second_single.len(), 1);
 }
@@ -241,4 +240,26 @@ async fn retrieve_missing_customer_is_not_found() {
         .unwrap_err();
 
     assert!(error.is_not_found());
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_customers() {
+    let client = Client::sandbox();
+
+    let first_page = client.customers().list(3, 1).await.unwrap();
+    let second_page = client.customers().list(3, 2).await.unwrap();
+
+    assert_eq!(first_page.len(), 3);
+    assert_eq!(second_page.len(), 3);
+    assert_ne!(first_page, second_page);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_customers_page_zero_is_the_first_page() {
+    // Sent as it is, `skip=0` makes the sandbox answer HTTP 500.
+    let result = Client::sandbox().customers().list(1, 0).await;
+
+    assert_eq!(result.unwrap().len(), 1);
 }

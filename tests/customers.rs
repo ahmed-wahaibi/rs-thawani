@@ -2,7 +2,7 @@ mod common;
 
 use common::{client, fixture};
 use serde_json::json;
-use wiremock::matchers::{body_json, header, method, path};
+use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 #[tokio::test]
@@ -61,4 +61,37 @@ async fn retrieve_should_treat_a_reply_without_data_as_not_found() {
         .unwrap_err();
 
     assert!(error.is_not_found());
+}
+
+#[tokio::test]
+async fn list_should_send_the_page_number_as_skip() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/customers"))
+        .and(query_param("limit", "2"))
+        .and(query_param("skip", "3"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("customer_list")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let customers = client(&server).customers().list(2, 3).await.unwrap();
+
+    assert_eq!(customers.len(), 2);
+    assert_eq!(customers[0].id, "cus_varLYnm2MWc8YfGW");
+}
+
+#[tokio::test]
+async fn list_should_ask_for_the_first_page_when_given_page_zero() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(query_param("skip", "1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("customer_list")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let result = client(&server).customers().list(2, 0).await;
+
+    assert!(result.is_ok());
 }
