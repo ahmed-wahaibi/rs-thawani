@@ -113,3 +113,22 @@ async fn retrieve_should_report_a_missing_payment_intent_as_not_found() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+async fn retrieve_by_reference_should_put_the_reference_before_the_suffix() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/payment_intents/order%2F42/reference"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let intent = client(&server)
+        .payment_intents()
+        .retrieve_by_reference("order/42")
+        .await
+        .unwrap();
+
+    assert_eq!(intent.id, "pi_dVEoYwWcFGUBq4Ppj1Rt");
+}

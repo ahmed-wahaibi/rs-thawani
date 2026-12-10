@@ -157,4 +157,13 @@ impl PaymentIntents<'_> {
             .request(Method::GET, &["payment_intents", payment_intent_id]);
         self.client.execute(request).await
     }
+
+    /// Fetches a payment intent by the `client_reference_id` you gave it.
+    pub async fn retrieve_by_reference(&self, client_reference_id: &str) -> Result<PaymentIntent> {
+        let request = self.client.request(
+            Method::GET,
+            &["payment_intents", client_reference_id, "reference"],
+        );
+        self.client.execute(request).await
+    }
 }

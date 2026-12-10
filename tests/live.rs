@@ -542,3 +542,23 @@ async fn retrieve_missing_payment_intent_is_not_found() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_payment_intent_by_reference() {
+    let client = Client::sandbox();
+    let reference = unique("intent-by-reference");
+    let created = client
+        .payment_intents()
+        .create(&new_payment_intent(&reference))
+        .await
+        .unwrap();
+
+    let fetched = client
+        .payment_intents()
+        .retrieve_by_reference(&reference)
+        .await
+        .unwrap();
+
+    assert_eq!(fetched.id, created.id);
+}
