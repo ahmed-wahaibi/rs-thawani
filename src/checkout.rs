@@ -1,6 +1,8 @@
 //! Checkout sessions: the hosted payment page flow.
 
 use reqwest::Method;
+use reqwest::header::CONTENT_LENGTH;
+use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -238,5 +240,18 @@ impl Checkout<'_> {
             .request(Method::GET, &["checkout", "session"])
             .query(&[("limit", limit), ("skip", skip)]);
         self.client.execute(request).await
+    }
+
+    /// Cancels a session that has not been paid, so its payment page stops
+    /// working.
+    pub async fn cancel(&self, session_id: &str) -> Result<()> {
+        // Thawani answers HTTP 411 unless a POST states its length, and
+        // reqwest leaves the header out when there is no body.
+        let request = self
+            .client
+            .request(Method::POST, &["checkout", session_id, "cancel"])
+            .header(CONTENT_LENGTH, 0);
+        self.client.execute::<IgnoredAny>(request).await?;
+        Ok(())
     }
 }

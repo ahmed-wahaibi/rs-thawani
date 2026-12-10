@@ -250,3 +250,43 @@ async fn list_should_read_null_products_and_metadata_as_empty() {
     assert!(sessions[1].products.is_empty());
     assert!(sessions[1].metadata.is_empty());
 }
+
+#[tokio::test]
+async fn cancel_should_post_with_a_zero_content_length() {
+    // Thawani answers HTTP 411 when a POST has no Content-Length header.
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/checkout/checkout_abc/cancel"))
+        .and(header("content-length", "0"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "success": true,
+            "code": 2105,
+            "description": "Checkout session cancelled successfully"
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let result = client(&server).checkout().cancel("checkout_abc").await;
+
+    assert!(result.is_ok());
+}
+
+#[tokio::test]
+async fn cancel_should_fail_for_a_missing_session() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "success": false, "code": 4003, "description": "Checkout session not found"
+        })))
+        .mount(&server)
+        .await;
+
+    let error = client(&server)
+        .checkout()
+        .cancel("checkout_missing")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

@@ -161,3 +161,23 @@ async fn list_sessions() {
     assert_eq!(first_page.len(), 50);
     assert_eq!(second_page.len(), 1);
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn cancel_session() {
+    let client = Client::sandbox();
+    let created = client
+        .checkout()
+        .create(&new_session(&unique("cancel")))
+        .await
+        .unwrap();
+
+    client.checkout().cancel(&created.session_id).await.unwrap();
+
+    let fetched = client
+        .checkout()
+        .retrieve(&created.session_id)
+        .await
+        .unwrap();
+    assert_eq!(fetched.payment_status, PaymentStatus::Cancelled);
+}
