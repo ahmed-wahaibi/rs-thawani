@@ -1,7 +1,7 @@
 mod common;
 
 use common::{client, fixture};
-use rs_thawani::{CreatePaymentIntent, PaymentIntentStatus};
+use rs_thawani::{ConfirmPaymentIntent, CreatePaymentIntent, PaymentIntentStatus};
 use serde_json::json;
 use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -172,4 +172,78 @@ async fn cancel_should_post_with_a_zero_content_length() {
         .unwrap();
 
     assert_eq!(intent.status, PaymentIntentStatus::Cancelled);
+}
+
+#[tokio::test]
+async fn confirm_should_post_an_empty_object() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path(
+            "/api/v1/payment_intents/pi_dVEoYwWcFGUBq4Ppj1Rt/confirm",
+        ))
+        .and(header("thawani-api-key", "secret"))
+        .and(body_json(json!({})))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let intent = client(&server)
+        .payment_intents()
+        .confirm("pi_dVEoYwWcFGUBq4Ppj1Rt")
+        .await
+        .unwrap();
+
+    assert_eq!(intent.id, "pi_dVEoYwWcFGUBq4Ppj1Rt");
+}
+
+#[tokio::test]
+async fn confirm_with_should_send_the_card_and_amount() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/payment_intents/pi_abc/confirm"))
+        .and(body_json(
+            json!({"payment_method_id": "card_abc", "amount": 100}),
+        ))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let confirmation = ConfirmPaymentIntent::new()
+        .payment_method("card_abc")
+        .amount(100);
+
+    client(&server)
+        .payment_intents()
+        .confirm_with("pi_abc", &confirmation)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn confirm_should_read_the_next_action() {
+    let server = MockServer::start().await;
+    let mut body = fixture("payment_intent");
+    body["data"]["status"] = json!("requires_action");
+    body["data"]["next_action"] = json!({
+        "url": "https://uatcheckout.thawani.om/authenticate/abc",
+        "return_url": "https://example.com/return"
+    });
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .mount(&server)
+        .await;
+
+    let intent = client(&server)
+        .payment_intents()
+        .confirm("pi_abc")
+        .await
+        .unwrap();
+
+    assert_eq!(intent.status, PaymentIntentStatus::RequiresAction);
+    assert_eq!(
+        intent.next_action.unwrap().url.as_deref(),
+        Some("https://uatcheckout.thawani.om/authenticate/abc")
+    );
 }

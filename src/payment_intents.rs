@@ -128,6 +128,40 @@ impl CreatePaymentIntent {
     }
 }
 
+/// Optional changes to make while confirming a payment intent.
+///
+/// ```
+/// use rs_thawani::ConfirmPaymentIntent;
+///
+/// let confirmation = ConfirmPaymentIntent::new().payment_method("card_abc");
+/// ```
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct ConfirmPaymentIntent {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    payment_method_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    amount: Option<u64>,
+}
+
+impl ConfirmPaymentIntent {
+    /// A confirmation that changes nothing.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The saved card to charge. Needed if none was given at creation.
+    pub fn payment_method(mut self, card_id: impl Into<String>) -> Self {
+        self.payment_method_id = Some(card_id.into());
+        self
+    }
+
+    /// Replaces the amount given at creation, in baisa.
+    pub fn amount(mut self, amount: u64) -> Self {
+        self.amount = Some(amount);
+        self
+    }
+}
+
 /// Access to payment intents. Get one with [`Client::payment_intents`].
 #[derive(Debug, Clone, Copy)]
 pub struct PaymentIntents<'a> {
@@ -190,6 +224,31 @@ impl PaymentIntents<'_> {
                 &["payment_intents", payment_intent_id, "cancel"],
             )
             .header(CONTENT_LENGTH, 0);
+        self.client.execute(request).await
+    }
+
+    /// Confirms a payment intent that already has a card, which starts the
+    /// charge. Check the returned status: `RequiresAction` means the
+    /// customer has to approve it at `next_action.url`.
+    pub async fn confirm(&self, payment_intent_id: &str) -> Result<PaymentIntent> {
+        self.confirm_with(payment_intent_id, &ConfirmPaymentIntent::new())
+            .await
+    }
+
+    /// Confirms a payment intent, setting the card or changing the amount
+    /// at the same time.
+    pub async fn confirm_with(
+        &self,
+        payment_intent_id: &str,
+        confirmation: &ConfirmPaymentIntent,
+    ) -> Result<PaymentIntent> {
+        let request = self
+            .client
+            .request(
+                Method::POST,
+                &["payment_intents", payment_intent_id, "confirm"],
+            )
+            .json(confirmation);
         self.client.execute(request).await
     }
 }

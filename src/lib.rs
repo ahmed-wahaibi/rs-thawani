@@ -19,7 +19,8 @@ pub use client::{Client, Environment};
 pub use customers::{Customer, Customers};
 pub use error::{ApiError, Error, FieldError, Result};
 pub use payment_intents::{
-    CreatePaymentIntent, NextAction, PaymentIntent, PaymentIntentStatus, PaymentIntents,
+    ConfirmPaymentIntent, CreatePaymentIntent, NextAction, PaymentIntent, PaymentIntentStatus,
+    PaymentIntents,
 };
 pub use payment_methods::{PaymentMethod, PaymentMethods};
 pub use payments::{Payment, Payments, TransactionStatus};

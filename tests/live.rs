@@ -8,7 +8,8 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rs_thawani::{
-    Client, CreatePaymentIntent, CreateRefund, CreateSession, PaymentIntentStatus, PaymentStatus,
+    Client, ConfirmPaymentIntent, CreatePaymentIntent, CreateRefund, CreateSession,
+    PaymentIntentStatus, PaymentStatus,
 };
 
 /// A reference nobody else in the shared sandbox will be using.
@@ -591,4 +592,41 @@ async fn cancel_payment_intent() {
 
     assert_eq!(cancelled.id, created.id);
     assert_eq!(cancelled.status, PaymentIntentStatus::Cancelled);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn confirm_payment_intent_without_a_card_changes_nothing() {
+    let client = Client::sandbox();
+    let created = client
+        .payment_intents()
+        .create(&new_payment_intent(&unique("intent-confirm")))
+        .await
+        .unwrap();
+
+    let confirmed = client.payment_intents().confirm(&created.id).await.unwrap();
+
+    assert_eq!(confirmed.status, PaymentIntentStatus::RequiresPaymentMethod);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn confirm_payment_intent_with_a_missing_card_is_not_found() {
+    let client = Client::sandbox();
+    let created = client
+        .payment_intents()
+        .create(&new_payment_intent(&unique("intent-confirm-card")))
+        .await
+        .unwrap();
+
+    let error = client
+        .payment_intents()
+        .confirm_with(
+            &created.id,
+            &ConfirmPaymentIntent::new().payment_method("card_does_not_exist"),
+        )
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
 }
