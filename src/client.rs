@@ -108,6 +108,17 @@ impl Client {
             .timeout(self.timeout)
     }
 
+    /// The hosted payment page for a session.
+    pub(crate) fn payment_url(&self, session_id: &str) -> String {
+        let mut url = self.base_url.clone();
+        if let Ok(mut segments) = url.path_segments_mut() {
+            segments.pop_if_empty().extend(["pay", session_id]);
+        }
+        url.query_pairs_mut()
+            .append_pair("key", &self.publishable_key);
+        url.into()
+    }
+
     /// Sends the request and returns the `data` part of Thawani's reply.
     pub(crate) async fn execute<T: DeserializeOwned>(&self, request: RequestBuilder) -> Result<T> {
         let response = request.send().await?;

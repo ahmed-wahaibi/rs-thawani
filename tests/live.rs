@@ -59,3 +59,20 @@ async fn create_session_without_products_is_rejected() {
     assert_eq!(api.code, Some(4000));
     assert_eq!(api.fields[0].field, "products");
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn payment_url_opens_the_hosted_page() {
+    let client = Client::sandbox();
+    let session = client
+        .checkout()
+        .create(&new_session(&unique("pay-url")))
+        .await
+        .unwrap();
+
+    let page = reqwest::get(client.checkout().payment_url(&session.session_id))
+        .await
+        .unwrap();
+
+    assert!(page.status().is_success());
+}

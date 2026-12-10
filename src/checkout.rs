@@ -197,4 +197,11 @@ impl Checkout<'_> {
             .json(session);
         self.client.execute(request).await
     }
+
+    /// The hosted payment page for a session. Redirect the customer here
+    /// after creating the session. The URL carries your publishable key,
+    /// never the secret one.
+    pub fn payment_url(&self, session_id: &str) -> String {
+        self.client.payment_url(session_id)
+    }
 }

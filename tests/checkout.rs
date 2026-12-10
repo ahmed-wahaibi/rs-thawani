@@ -2,7 +2,7 @@ mod common;
 
 use common::{client, fixture};
 use serde_json::json;
-use thawani::{CreateSession, PaymentStatus};
+use thawani::{Client, CreateSession, Environment, PaymentStatus};
 use wiremock::matchers::{body_json, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -83,4 +83,40 @@ fn unknown_payment_status_should_still_parse() {
     let status: PaymentStatus = serde_json::from_value(json!("something_new")).unwrap();
 
     assert_eq!(status, PaymentStatus::Unknown);
+}
+
+#[test]
+fn payment_url_should_point_at_the_uat_payment_page() {
+    let client = Client::new("secret", "pk_123", Environment::Uat);
+
+    let url = client.checkout().payment_url("checkout_abc");
+
+    assert_eq!(
+        url,
+        "https://uatcheckout.thawani.om/pay/checkout_abc?key=pk_123"
+    );
+}
+
+#[test]
+fn payment_url_should_point_at_the_production_payment_page() {
+    let client = Client::new("secret", "pk_123", Environment::Production);
+
+    let url = client.checkout().payment_url("checkout_abc");
+
+    assert_eq!(
+        url,
+        "https://checkout.thawani.om/pay/checkout_abc?key=pk_123"
+    );
+}
+
+#[test]
+fn payment_url_should_never_contain_the_secret_key() {
+    let client = Client::new("secret", "pk_123", Environment::Uat);
+
+    assert!(
+        !client
+            .checkout()
+            .payment_url("checkout_abc")
+            .contains("secret")
+    );
 }
