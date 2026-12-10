@@ -159,3 +159,40 @@ async fn retrieve_should_report_a_missing_session_as_not_found() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+async fn retrieve_by_reference_should_get_the_session_by_client_reference() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/checkout/reference/order-1042"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let session = client(&server)
+        .checkout()
+        .retrieve_by_reference("order-1042")
+        .await
+        .unwrap();
+
+    assert_eq!(session.invoice, "20261210244185");
+}
+
+#[tokio::test]
+async fn retrieve_by_reference_should_encode_the_reference() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/checkout/reference/order%2F42%20a"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let result = client(&server)
+        .checkout()
+        .retrieve_by_reference("order/42 a")
+        .await;
+
+    assert!(result.is_ok());
+}

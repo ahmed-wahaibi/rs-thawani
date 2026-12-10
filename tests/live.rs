@@ -108,3 +108,23 @@ async fn retrieve_missing_session_is_not_found() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_session_by_reference() {
+    let client = Client::sandbox();
+    let reference = unique("by-reference");
+    let created = client
+        .checkout()
+        .create(&new_session(&reference))
+        .await
+        .unwrap();
+
+    let fetched = client
+        .checkout()
+        .retrieve_by_reference(&reference)
+        .await
+        .unwrap();
+
+    assert_eq!(fetched.session_id, created.session_id);
+}

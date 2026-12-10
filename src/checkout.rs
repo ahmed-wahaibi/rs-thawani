@@ -213,4 +213,12 @@ impl Checkout<'_> {
             .request(Method::GET, &["checkout", "session", session_id]);
         self.client.execute(request).await
     }
+
+    /// Fetches a session by the `client_reference_id` you gave it.
+    pub async fn retrieve_by_reference(&self, client_reference_id: &str) -> Result<Session> {
+        let request = self
+            .client
+            .request(Method::GET, &["checkout", "reference", client_reference_id]);
+        self.client.execute(request).await
+    }
 }
