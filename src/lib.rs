@@ -1,4 +1,41 @@
-//! An unofficial async client for the [Thawani Pay](https://thawani.om) checkout API.
+//! An unofficial async client for [Thawani Pay](https://thawani.om), the
+//! Omani payment gateway.
+//!
+//! Start with a [`Client`], then reach each part of the API through it:
+//! [`Client::checkout`], [`Client::customers`], [`Client::payments`],
+//! [`Client::refunds`], [`Client::payment_methods`] and
+//! [`Client::payment_intents`]. Incoming notifications are handled by the
+//! [`webhook`] module.
+//!
+//! ```no_run
+//! use rs_thawani::{Client, CreateSession};
+//!
+//! # async fn run() -> rs_thawani::Result<()> {
+//! // Thawani's public test keys. Use `Client::new` with your own to go live.
+//! let client = Client::sandbox();
+//!
+//! let session = client
+//!     .checkout()
+//!     .create(
+//!         &CreateSession::new("order-1042")
+//!             .success_url("https://shop.example/thanks")
+//!             .cancel_url("https://shop.example/cart")
+//!             .product("Coffee beans", 2, 1_500),
+//!     )
+//!     .await?;
+//!
+//! // Send the customer here to pay, then check the session afterwards.
+//! let pay_here = client.checkout().payment_url(&session.session_id);
+//!
+//! let session = client.checkout().retrieve(&session.session_id).await?;
+//! if session.is_paid() {
+//!     // Ship the order.
+//! }
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! All amounts are whole numbers of baisa. 1 OMR is 1000 baisa.
 
 #![warn(missing_docs)]
 
@@ -48,3 +85,8 @@ where
         _ => None,
     })
 }
+
+// Compiles the examples in the README as part of `cargo test`.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
