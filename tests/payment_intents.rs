@@ -75,3 +75,41 @@ fn unknown_payment_intent_status_should_still_parse() {
 
     assert_eq!(status, PaymentIntentStatus::Unknown);
 }
+
+#[tokio::test]
+async fn retrieve_should_get_the_payment_intent_by_id() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/payment_intents/pi_dVEoYwWcFGUBq4Ppj1Rt"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let intent = client(&server)
+        .payment_intents()
+        .retrieve("pi_dVEoYwWcFGUBq4Ppj1Rt")
+        .await
+        .unwrap();
+
+    assert_eq!(intent.client_reference_id, "rs-thawani-pi-1796890895");
+}
+
+#[tokio::test]
+async fn retrieve_should_report_a_missing_payment_intent_as_not_found() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(json!({
+            "success": false, "code": 4003, "description": "Payment intent not found"
+        })))
+        .mount(&server)
+        .await;
+
+    let error = client(&server)
+        .payment_intents()
+        .retrieve("pi_missing")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

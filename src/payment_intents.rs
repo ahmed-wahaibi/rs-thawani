@@ -149,4 +149,12 @@ impl PaymentIntents<'_> {
             .json(intent);
         self.client.execute(request).await
     }
+
+    /// Fetches a payment intent by its Thawani id.
+    pub async fn retrieve(&self, payment_intent_id: &str) -> Result<PaymentIntent> {
+        let request = self
+            .client
+            .request(Method::GET, &["payment_intents", payment_intent_id]);
+        self.client.execute(request).await
+    }
 }

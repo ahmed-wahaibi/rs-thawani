@@ -510,3 +510,35 @@ async fn create_payment_intent_below_the_minimum_is_rejected() {
 
     assert_eq!(error.as_api().unwrap().fields[0].field, "amount");
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_payment_intent() {
+    let client = Client::sandbox();
+    let created = client
+        .payment_intents()
+        .create(&new_payment_intent(&unique("intent-retrieve")))
+        .await
+        .unwrap();
+
+    let fetched = client
+        .payment_intents()
+        .retrieve(&created.id)
+        .await
+        .unwrap();
+
+    assert_eq!(fetched.id, created.id);
+    assert_eq!(fetched.amount, created.amount);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_missing_payment_intent_is_not_found() {
+    let error = Client::sandbox()
+        .payment_intents()
+        .retrieve("pi_does_not_exist")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}
