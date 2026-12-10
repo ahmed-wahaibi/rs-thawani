@@ -1,0 +1,74 @@
+use rs_thawani::webhook;
+
+// The expected signature was produced independently with openssl:
+//   printf '%s-%s' "$BODY" 1733807121 | openssl dgst -sha256 -hmac whsec_test_key
+const SECRET: &str = "whsec_test_key";
+const BODY: &str = r#"{"data":{"session_id":"checkout_abc","payment_status":"paid"},"event_type":"checkout.completed"}"#;
+const TIMESTAMP: &str = "1733807121";
+const SIGNATURE: &str = "b599a294787d52c62981a5d5e7d84ebbc4b9b5c5416a2ed8be9181f6705f3db5";
+
+#[test]
+fn verify_signature_should_accept_a_genuine_webhook() {
+    assert!(webhook::verify_signature(
+        SECRET,
+        BODY.as_bytes(),
+        TIMESTAMP,
+        SIGNATURE
+    ));
+}
+
+#[test]
+fn verify_signature_should_accept_uppercase_hex() {
+    let signature = SIGNATURE.to_uppercase();
+
+    assert!(webhook::verify_signature(
+        SECRET,
+        BODY.as_bytes(),
+        TIMESTAMP,
+        &signature
+    ));
+}
+
+#[test]
+fn verify_signature_should_reject_a_changed_body() {
+    let body = BODY.replace("paid", "unpaid");
+
+    assert!(!webhook::verify_signature(
+        SECRET,
+        body.as_bytes(),
+        TIMESTAMP,
+        SIGNATURE
+    ));
+}
+
+#[test]
+fn verify_signature_should_reject_a_changed_timestamp() {
+    assert!(!webhook::verify_signature(
+        SECRET,
+        BODY.as_bytes(),
+        "1733807122",
+        SIGNATURE
+    ));
+}
+
+#[test]
+fn verify_signature_should_reject_the_wrong_secret() {
+    assert!(!webhook::verify_signature(
+        "another key",
+        BODY.as_bytes(),
+        TIMESTAMP,
+        SIGNATURE
+    ));
+}
+
+#[test]
+fn verify_signature_should_reject_a_signature_that_is_not_hex() {
+    for signature in ["", "not hex at all", "abc", "é9"] {
+        assert!(!webhook::verify_signature(
+            SECRET,
+            BODY.as_bytes(),
+            TIMESTAMP,
+            signature
+        ));
+    }
+}

@@ -8,6 +8,7 @@ mod checkout;
 mod client;
 mod customers;
 mod error;
+pub mod webhook;
 
 pub use checkout::{Checkout, CreateSession, PaymentStatus, Product, Session};
 pub use client::{Client, Environment};
