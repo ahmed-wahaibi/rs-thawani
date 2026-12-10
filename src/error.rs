@@ -16,6 +16,9 @@ pub enum Error {
     /// Thawani answered with something this crate does not understand.
     #[error("could not read thawani's response: {0}")]
     Decode(#[from] serde_json::Error),
+    /// A webhook's signature did not match its body. Do not trust it.
+    #[error("the webhook signature does not match")]
+    InvalidSignature,
 }
 
 impl Error {

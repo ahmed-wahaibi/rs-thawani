@@ -109,3 +109,113 @@ fn verify_signature_should_accept_the_fixture_signature() {
         FIXTURE_SIGNATURE
     ));
 }
+
+mod events {
+    use rs_thawani::webhook::{self, Event};
+    use rs_thawani::{Error, PaymentStatus, TransactionStatus};
+
+    use super::{FIXTURE_SIGNATURE, SECRET, TIMESTAMP, fixture};
+
+    fn event(name: &str) -> Event {
+        serde_json::from_slice(&fixture(name)).unwrap()
+    }
+
+    #[test]
+    fn parse_should_return_the_event_when_the_signature_is_genuine() {
+        let event = webhook::parse(
+            SECRET,
+            &fixture("checkout_completed"),
+            TIMESTAMP,
+            FIXTURE_SIGNATURE,
+        )
+        .unwrap();
+
+        assert!(matches!(event, Event::CheckoutCompleted(_)));
+    }
+
+    #[test]
+    fn parse_should_refuse_a_body_with_a_bad_signature() {
+        let result = webhook::parse(
+            SECRET,
+            &fixture("checkout_created"),
+            TIMESTAMP,
+            FIXTURE_SIGNATURE,
+        );
+
+        assert!(matches!(result, Err(Error::InvalidSignature)));
+    }
+
+    #[test]
+    fn checkout_created_should_carry_the_unpaid_session() {
+        let Event::CheckoutCreated(session) = event("checkout_created") else {
+            panic!("expected checkout.created");
+        };
+
+        assert_eq!(session.session_id, "checkout_randomsessionidgoeshere");
+        assert_eq!(session.payment_status, PaymentStatus::Unpaid);
+        assert_eq!(session.total_amount, 100);
+        assert_eq!(session.metadata["order id"], "0");
+    }
+
+    #[test]
+    fn checkout_completed_should_carry_the_paid_session() {
+        let Event::CheckoutCompleted(session) = event("checkout_completed") else {
+            panic!("expected checkout.completed");
+        };
+
+        assert_eq!(session.payment_status, PaymentStatus::Paid);
+        assert_eq!(session.invoice, "123456");
+    }
+
+    #[test]
+    fn payment_pending_should_carry_a_payment_in_process() {
+        let Event::PaymentPending(payment) = event("payment_pending") else {
+            panic!("expected payment.pending");
+        };
+
+        assert_eq!(payment.status, TransactionStatus::InProcess);
+        assert!(payment.refunds.is_empty());
+    }
+
+    #[test]
+    fn payment_succeeded_should_carry_a_successful_payment() {
+        let Event::PaymentSucceeded(payment) = event("payment_succeeded") else {
+            panic!("expected payment.succeeded");
+        };
+
+        assert_eq!(payment.status, TransactionStatus::Successful);
+        assert_eq!(payment.payment_id, "123456");
+        assert_eq!(payment.checkout_invoice.as_deref(), Some("123456"));
+    }
+
+    #[test]
+    fn payment_failed_should_carry_a_failed_payment() {
+        let Event::PaymentFailed(payment) = event("payment_failed") else {
+            panic!("expected payment.failed");
+        };
+
+        assert_eq!(payment.status, TransactionStatus::Failed);
+    }
+
+    #[test]
+    fn unknown_event_type_should_still_parse() {
+        let body = br#"{"data":{"anything":1},"event_type":"refund.created"}"#;
+
+        let Event::Unknown { event_type, data } = serde_json::from_slice(body).unwrap() else {
+            panic!("expected an unknown event");
+        };
+
+        assert_eq!(event_type, "refund.created");
+        assert_eq!(data["anything"], 1);
+    }
+
+    #[test]
+    fn transaction_status_should_ignore_case() {
+        // The API sends "successful", webhooks send "Successful".
+        for text in ["successful", "Successful", "SUCCESSFUL"] {
+            let status: TransactionStatus =
+                serde_json::from_value(serde_json::json!(text)).unwrap();
+            assert_eq!(status, TransactionStatus::Successful);
+        }
+    }
+}

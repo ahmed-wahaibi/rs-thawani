@@ -1,0 +1,27 @@
+//! Refunds: giving a payment back to the customer.
+
+use serde::Deserialize;
+use serde_json::{Map, Value};
+
+use crate::{TransactionStatus, null_as_default};
+
+/// A refund of a payment.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[non_exhaustive]
+pub struct Refund {
+    /// Thawani's id for the refund.
+    pub refund_id: String,
+    /// The payment that was refunded.
+    pub payment_id: String,
+    /// Amount refunded, in baisa.
+    pub amount: u64,
+    /// Whether the refund went through.
+    pub status: TransactionStatus,
+    /// The reason you gave for the refund.
+    pub reason: Option<String>,
+    /// The key and value pairs you attached to the refund.
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub metadata: Map<String, Value>,
+    /// When the refund was made, as sent by Thawani (UTC, ISO 8601).
+    pub created_at: String,
+}
