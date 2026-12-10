@@ -4,7 +4,7 @@ use reqwest::Method;
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::{Client, Result};
+use crate::{ApiError, Client, Result};
 
 /// A customer registered with Thawani.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -40,5 +40,24 @@ impl Customers<'_> {
             .request(Method::POST, &["customers"])
             .json(&json!({ "client_customer_id": client_customer_id }));
         self.client.execute(request).await
+    }
+
+    /// Fetches a customer by their Thawani id.
+    pub async fn retrieve(&self, customer_id: &str) -> Result<Customer> {
+        let request = self
+            .client
+            .request(Method::GET, &["customers", customer_id]);
+        let customer: Option<Customer> = self.client.execute(request).await?;
+        // For an unknown customer Thawani reports success and sends no data.
+        // Report that the same way as every other missing object.
+        customer.ok_or_else(|| {
+            ApiError {
+                status: 200,
+                code: Some(4003),
+                description: "customer not found".to_owned(),
+                fields: Vec::new(),
+            }
+            .into()
+        })
     }
 }

@@ -20,7 +20,7 @@ fn unique(prefix: &str) -> String {
 
 /// Removes a customer made by a test. Uses a plain HTTP call so tests do
 /// not depend on endpoints that are tested elsewhere.
-async fn cleanup_customer(_client: &Client, customer_id: &str) -> reqwest::Result<()> {
+async fn cleanup_customer(customer_id: &str) -> reqwest::Result<()> {
     reqwest::Client::new()
         .delete(format!(
             "https://uatcheckout.thawani.om/api/v1/customers/{customer_id}"
@@ -207,5 +207,33 @@ async fn create_customer() {
     assert_eq!(customer.customer_client_id, reference);
     // Leave the shared sandbox as we found it. Deleting is covered by its
     // own test, so a failure here is not this test's concern.
-    let _ = cleanup_customer(&client, &customer.id).await;
+    let _ = cleanup_customer(&customer.id).await;
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_customer() {
+    let client = Client::sandbox();
+    let created = client
+        .customers()
+        .create(&unique("retrieve-customer"))
+        .await
+        .unwrap();
+
+    let fetched = client.customers().retrieve(&created.id).await.unwrap();
+
+    assert_eq!(fetched, created);
+    let _ = cleanup_customer(&created.id).await;
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_missing_customer_is_not_found() {
+    let error = Client::sandbox()
+        .customers()
+        .retrieve("cus_does_not_exist")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
 }
