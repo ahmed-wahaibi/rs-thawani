@@ -128,3 +128,22 @@ async fn retrieve_session_by_reference() {
 
     assert_eq!(fetched.session_id, created.session_id);
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_session_by_invoice() {
+    let client = Client::sandbox();
+    let created = client
+        .checkout()
+        .create(&new_session(&unique("by-invoice")))
+        .await
+        .unwrap();
+
+    let fetched = client
+        .checkout()
+        .retrieve_by_invoice(&created.invoice)
+        .await
+        .unwrap();
+
+    assert_eq!(fetched.session_id, created.session_id);
+}

@@ -221,4 +221,12 @@ impl Checkout<'_> {
             .request(Method::GET, &["checkout", "reference", client_reference_id]);
         self.client.execute(request).await
     }
+
+    /// Fetches a session by the invoice number Thawani generated for it.
+    pub async fn retrieve_by_invoice(&self, invoice: &str) -> Result<Session> {
+        let request = self
+            .client
+            .request(Method::GET, &["checkout", "invoice", invoice]);
+        self.client.execute(request).await
+    }
 }

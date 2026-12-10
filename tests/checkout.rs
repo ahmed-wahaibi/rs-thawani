@@ -196,3 +196,25 @@ async fn retrieve_by_reference_should_encode_the_reference() {
 
     assert!(result.is_ok());
 }
+
+#[tokio::test]
+async fn retrieve_by_invoice_should_get_the_session_by_invoice_number() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/checkout/invoice/20261210244185"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let session = client(&server)
+        .checkout()
+        .retrieve_by_invoice("20261210244185")
+        .await
+        .unwrap();
+
+    assert_eq!(
+        session.session_id,
+        "checkout_qhe9D82w4ZiV2IK9kDqxSvmH31BcKt2ASoPdjLboJ2PmdZesI5"
+    );
+}
