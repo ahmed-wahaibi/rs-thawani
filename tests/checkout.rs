@@ -220,7 +220,7 @@ async fn retrieve_by_invoice_should_get_the_session_by_invoice_number() {
 }
 
 #[tokio::test]
-async fn list_should_page_with_limit_and_skip() {
+async fn list_should_send_the_page_number_as_skip() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/api/v1/checkout/session"))
@@ -289,4 +289,21 @@ async fn cancel_should_fail_for_a_missing_session() {
         .unwrap_err();
 
     assert!(error.is_not_found());
+}
+
+#[tokio::test]
+async fn list_should_ask_for_the_first_page_when_given_page_zero() {
+    // Pages start at 1. Thawani treats `skip` as a page number, not an offset.
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(query_param("limit", "5"))
+        .and(query_param("skip", "1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session_list")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let result = client(&server).checkout().list(5, 0).await;
+
+    assert!(result.is_ok());
 }

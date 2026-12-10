@@ -232,13 +232,15 @@ impl Checkout<'_> {
         self.client.execute(request).await
     }
 
-    /// Lists sessions, newest first. `limit` is the page size and `skip` is
-    /// how many sessions to pass over, so page 3 of 20 is `list(20, 40)`.
-    pub async fn list(&self, limit: u32, skip: u32) -> Result<Vec<Session>> {
+    /// Lists sessions, newest first. `limit` is the page size and `page`
+    /// starts at 1.
+    pub async fn list(&self, limit: u32, page: u32) -> Result<Vec<Session>> {
+        // Thawani calls this parameter `skip`, but it behaves as a page
+        // number that starts at 1, not as an offset.
         let request = self
             .client
             .request(Method::GET, &["checkout", "session"])
-            .query(&[("limit", limit), ("skip", skip)]);
+            .query(&[("limit", limit), ("skip", page.max(1))]);
         self.client.execute(request).await
     }
 

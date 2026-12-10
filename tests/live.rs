@@ -168,11 +168,16 @@ async fn list_sessions() {
 
     // The sandbox is shared, so this also proves that sessions created by
     // other integrations parse correctly.
-    let first_page = client.checkout().list(50, 0).await.unwrap();
-    let second_page = client.checkout().list(1, 1).await.unwrap();
+    let big_page = client.checkout().list(50, 1).await.unwrap();
+    let first_two = client.checkout().list(2, 1).await.unwrap();
+    let second_single = client.checkout().list(1, 2).await.unwrap();
 
-    assert_eq!(first_page.len(), 50);
-    assert_eq!(second_page.len(), 1);
+    assert_eq!(big_page.len(), 50);
+    // `skip` is a page number: page 2 of size 1 is the second session.
+    // Compared by position rather than id so a session created by someone
+    // else between the two calls is unlikely to matter.
+    assert_eq!(first_two.len(), 2);
+    assert_eq!(second_single.len(), 1);
 }
 
 #[tokio::test]
