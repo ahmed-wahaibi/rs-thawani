@@ -1,6 +1,3 @@
-// Nothing calls the request helpers until the first endpoint lands.
-#![allow(dead_code)]
-
 use std::fmt;
 use std::time::Duration;
 

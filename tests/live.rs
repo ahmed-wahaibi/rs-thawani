@@ -1,0 +1,61 @@
+//! Checks against Thawani's UAT sandbox, using the test keys from their docs.
+//! These need the network, so they are skipped by default. Run them with:
+//!
+//! ```text
+//! cargo test --test live -- --ignored
+//! ```
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use thawani::{Client, CreateSession, PaymentStatus};
+
+/// A reference nobody else in the shared sandbox will be using.
+fn unique(prefix: &str) -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    format!("rs-thawani-{prefix}-{nanos}")
+}
+
+fn new_session(reference: &str) -> CreateSession {
+    CreateSession::new(reference)
+        .success_url("https://example.com/success")
+        .cancel_url("https://example.com/cancel")
+        .product("Coffee beans", 2, 1500)
+        .metadata("customer_name", "rs-thawani tests")
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn create_session() {
+    let reference = unique("create");
+
+    let session = Client::sandbox()
+        .checkout()
+        .create(&new_session(&reference))
+        .await
+        .unwrap();
+
+    assert_eq!(session.client_reference_id, reference);
+    assert_eq!(session.total_amount, 3000);
+    assert_eq!(session.payment_status, PaymentStatus::Unpaid);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn create_session_without_products_is_rejected() {
+    let request = CreateSession::new(unique("invalid"))
+        .success_url("https://example.com/success")
+        .cancel_url("https://example.com/cancel");
+
+    let error = Client::sandbox()
+        .checkout()
+        .create(&request)
+        .await
+        .unwrap_err();
+
+    let api = error.as_api().expect("an API error");
+    assert_eq!(api.code, Some(4000));
+    assert_eq!(api.fields[0].field, "products");
+}

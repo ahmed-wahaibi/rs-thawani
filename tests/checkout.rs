@@ -1,0 +1,86 @@
+mod common;
+
+use common::{client, fixture};
+use serde_json::json;
+use thawani::{CreateSession, PaymentStatus};
+use wiremock::matchers::{body_json, header, method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+#[tokio::test]
+async fn create_should_post_the_session_and_return_it() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/checkout/session"))
+        .and(header("thawani-api-key", "secret"))
+        .and(body_json(json!({
+            "client_reference_id": "rs-thawani-probe-1796889630",
+            "mode": "payment",
+            "products": [{"name": "Coffee beans", "quantity": 2, "unit_amount": 1500}],
+            "success_url": "https://example.com/success",
+            "cancel_url": "https://example.com/cancel",
+            "metadata": {"customer_name": "Test"}
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let session = client(&server)
+        .checkout()
+        .create(
+            &CreateSession::new("rs-thawani-probe-1796889630")
+                .success_url("https://example.com/success")
+                .cancel_url("https://example.com/cancel")
+                .product("Coffee beans", 2, 1500)
+                .metadata("customer_name", "Test"),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        session.session_id,
+        "checkout_qhe9D82w4ZiV2IK9kDqxSvmH31BcKt2ASoPdjLboJ2PmdZesI5"
+    );
+    assert_eq!(session.total_amount, 3000);
+    assert_eq!(session.payment_status, PaymentStatus::Unpaid);
+    assert_eq!(session.invoice, "20261210244185");
+    assert_eq!(session.metadata["customer_name"], "Test");
+    assert!(!session.is_paid());
+}
+
+#[tokio::test]
+async fn create_should_send_optional_fields_only_when_set() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(body_json(json!({
+            "client_reference_id": "order-1",
+            "mode": "payment",
+            "products": [],
+            "success_url": "https://example.com/success",
+            "cancel_url": "https://example.com/cancel",
+            "metadata": {},
+            "customer_id": "cus_123",
+            "save_card_on_success": true,
+            "expire_in_minutes": 60
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let request = CreateSession::new("order-1")
+        .success_url("https://example.com/success")
+        .cancel_url("https://example.com/cancel")
+        .customer("cus_123")
+        .save_card_on_success(true)
+        .expire_in_minutes(60);
+
+    client(&server).checkout().create(&request).await.unwrap();
+}
+
+#[test]
+fn unknown_payment_status_should_still_parse() {
+    let status: PaymentStatus = serde_json::from_value(json!("something_new")).unwrap();
+
+    assert_eq!(status, PaymentStatus::Unknown);
+}
