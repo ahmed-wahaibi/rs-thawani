@@ -3,7 +3,7 @@ mod common;
 use common::{client, fixture};
 use rs_thawani::{CreatePaymentIntent, PaymentIntentStatus};
 use serde_json::json;
-use wiremock::matchers::{body_json, header, method, path};
+use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 #[tokio::test]
@@ -131,4 +131,23 @@ async fn retrieve_by_reference_should_put_the_reference_before_the_suffix() {
         .unwrap();
 
     assert_eq!(intent.id, "pi_dVEoYwWcFGUBq4Ppj1Rt");
+}
+
+#[tokio::test]
+async fn list_should_send_the_page_number_as_skip() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/payment_intents"))
+        .and(query_param("limit", "2"))
+        .and(query_param("skip", "1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent_list")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let intents = client(&server).payment_intents().list(2, 0).await.unwrap();
+
+    assert_eq!(intents.len(), 2);
+    assert_eq!(intents[1].status, PaymentIntentStatus::Cancelled);
+    assert!(intents[1].metadata.is_empty());
 }

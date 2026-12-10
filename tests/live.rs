@@ -562,3 +562,17 @@ async fn retrieve_payment_intent_by_reference() {
 
     assert_eq!(fetched.id, created.id);
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_payment_intents() {
+    // Other integrations' intents are in here too, so this also proves
+    // that intents we did not create parse correctly.
+    let intents = Client::sandbox()
+        .payment_intents()
+        .list(50, 1)
+        .await
+        .unwrap();
+
+    assert_eq!(intents.len(), 50);
+}

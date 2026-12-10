@@ -166,4 +166,15 @@ impl PaymentIntents<'_> {
         );
         self.client.execute(request).await
     }
+
+    /// Lists payment intents, newest first. `limit` is the page size and
+    /// `page` starts at 1.
+    pub async fn list(&self, limit: u32, page: u32) -> Result<Vec<PaymentIntent>> {
+        // `skip` is a page number that starts at 1, as everywhere else.
+        let request = self
+            .client
+            .request(Method::GET, &["payment_intents"])
+            .query(&[("limit", limit), ("skip", page.max(1))]);
+        self.client.execute(request).await
+    }
 }
