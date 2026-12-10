@@ -27,6 +27,8 @@ fn unique(prefix: &str) -> String {
 /// with `save_card_on_success(true)` and update these two ids.
 const SAVED_CARD_CUSTOMER: &str = "cus_0iuO8hc2ollSHwgQ";
 const SAVED_CARD: &str = "card_OgjQ0jLEihPztKt3OCCRQdwGem";
+/// A payment intent charged on that card the same day, OTP entered by hand.
+const SUCCEEDED_INTENT: &str = "pi_j9CW2LUsIFFnnybnBSXB";
 
 /// Removes a customer made by a test. Uses a plain HTTP call so tests do
 /// not depend on endpoints that are tested elsewhere.
@@ -677,4 +679,30 @@ async fn confirm_payment_intent_on_a_saved_card_asks_for_approval() {
 
     // Nothing was charged, so tidy up.
     client.payment_intents().cancel(&created.id).await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn succeeded_payment_intent_has_a_payment() {
+    let client = Client::sandbox();
+
+    let intent = client
+        .payment_intents()
+        .retrieve(SUCCEEDED_INTENT)
+        .await
+        .unwrap();
+    let payments = client
+        .payments()
+        .list_for_payment_intent(SUCCEEDED_INTENT, 5, 1)
+        .await
+        .unwrap();
+
+    assert_eq!(intent.status, PaymentIntentStatus::Succeeded);
+    assert_eq!(intent.payment_method.as_deref(), Some(SAVED_CARD));
+    assert_eq!(payments.len(), 1);
+    assert_eq!(payments[0].amount, intent.amount);
+    assert_eq!(
+        payments[0].payment_intent.as_deref(),
+        Some(SUCCEEDED_INTENT)
+    );
 }

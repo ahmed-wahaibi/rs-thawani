@@ -112,3 +112,29 @@ async fn retrieve_should_report_a_missing_payment_as_not_found() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+async fn list_for_payment_intent_should_read_a_payment_without_an_invoice() {
+    // Captured from the sandbox: a charge made through a payment intent
+    // names the intent and has no checkout invoice.
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(query_param("payment_intent", "pi_j9CW2LUsIFFnnybnBSXB"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_list_for_intent")))
+        .mount(&server)
+        .await;
+
+    let payments = client(&server)
+        .payments()
+        .list_for_payment_intent("pi_j9CW2LUsIFFnnybnBSXB", 5, 1)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        payments[0].payment_intent.as_deref(),
+        Some("pi_j9CW2LUsIFFnnybnBSXB")
+    );
+    assert_eq!(payments[0].checkout_invoice, None);
+    assert_eq!((payments[0].amount, payments[0].fee), (1200, 18));
+    assert_eq!(payments[0].status, TransactionStatus::Successful);
+}

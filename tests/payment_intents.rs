@@ -282,3 +282,24 @@ async fn confirm_should_read_the_next_action() {
         Some("https://example.com/return")
     );
 }
+
+#[tokio::test]
+async fn retrieve_should_read_a_succeeded_payment_intent() {
+    // Captured from the sandbox after the cardholder entered the OTP.
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/payment_intents/pi_j9CW2LUsIFFnnybnBSXB"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent_succeeded")))
+        .mount(&server)
+        .await;
+
+    let intent = client(&server)
+        .payment_intents()
+        .retrieve("pi_j9CW2LUsIFFnnybnBSXB")
+        .await
+        .unwrap();
+
+    assert_eq!(intent.status, PaymentIntentStatus::Succeeded);
+    assert!(intent.next_action.is_none());
+    assert_eq!(intent.amount, 1200);
+}
