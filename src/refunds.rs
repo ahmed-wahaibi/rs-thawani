@@ -47,4 +47,15 @@ impl Refunds<'_> {
         let request = self.client.request(Method::GET, &["refunds", refund_id]);
         self.client.execute(request).await
     }
+
+    /// Lists refunds, newest first. `limit` is the page size and `page`
+    /// starts at 1.
+    pub async fn list(&self, limit: u32, page: u32) -> Result<Vec<Refund>> {
+        // `skip` is a page number that starts at 1, as everywhere else.
+        let request = self
+            .client
+            .request(Method::GET, &["refunds"])
+            .query(&[("limit", limit), ("skip", page.max(1))]);
+        self.client.execute(request).await
+    }
 }

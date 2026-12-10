@@ -382,3 +382,19 @@ async fn retrieve_missing_refund_is_not_found() {
 
     assert!(error.is_not_found());
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_and_retrieve_refunds() {
+    let client = Client::sandbox();
+
+    let refunds = client.refunds().list(5, 1).await.unwrap();
+    let fetched = client
+        .refunds()
+        .retrieve(&refunds[0].refund_id)
+        .await
+        .unwrap();
+
+    assert_eq!(refunds.len(), 5);
+    assert_eq!(fetched, refunds[0]);
+}
