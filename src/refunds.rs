@@ -1,7 +1,7 @@
 //! Refunds: giving a payment back to the customer.
 
 use reqwest::Method;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{Client, Result, TransactionStatus, null_as_default};
@@ -26,6 +26,50 @@ pub struct Refund {
     pub metadata: Map<String, Value>,
     /// When the refund was made, as sent by Thawani (UTC, ISO 8601).
     pub created_at: String,
+}
+
+/// A request to refund a payment.
+///
+/// Without an amount the whole payment is refunded.
+///
+/// ```
+/// use rs_thawani::CreateRefund;
+///
+/// let request = CreateRefund::new("2026121085804", "Customer returned the order")
+///     .metadata("order_id", "1042");
+/// ```
+#[derive(Debug, Clone, Serialize)]
+pub struct CreateRefund {
+    payment_id: String,
+    reason: String,
+    metadata: Map<String, Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    amount: Option<u64>,
+}
+
+impl CreateRefund {
+    /// Starts a refund of `payment_id`. Thawani requires a reason.
+    pub fn new(payment_id: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self {
+            payment_id: payment_id.into(),
+            reason: reason.into(),
+            metadata: Map::new(),
+            amount: None,
+        }
+    }
+
+    /// Refunds only part of the payment, in baisa. Thawani requires the
+    /// amount when the refund is asked for a day or more after the payment.
+    pub fn amount(mut self, amount: u64) -> Self {
+        self.amount = Some(amount);
+        self
+    }
+
+    /// Attaches a key and value to the refund.
+    pub fn metadata(mut self, key: impl Into<String>, value: impl Into<Value>) -> Self {
+        self.metadata.insert(key.into(), value.into());
+        self
+    }
 }
 
 /// Access to refunds. Get one with [`Client::refunds`].
@@ -56,6 +100,13 @@ impl Refunds<'_> {
             .client
             .request(Method::GET, &["refunds"])
             .query(&[("limit", limit), ("skip", page.max(1))]);
+        self.client.execute(request).await
+    }
+
+    /// Refunds a payment. Thawani answers with code `4301` when the payment
+    /// was already refunded and `4300` when a refund is not allowed.
+    pub async fn create(&self, refund: &CreateRefund) -> Result<Refund> {
+        let request = self.client.request(Method::POST, &["refunds"]).json(refund);
         self.client.execute(request).await
     }
 }

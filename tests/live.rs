@@ -7,7 +7,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rs_thawani::{Client, CreateSession, PaymentStatus};
+use rs_thawani::{Client, CreateRefund, CreateSession, PaymentStatus};
 
 /// A reference nobody else in the shared sandbox will be using.
 fn unique(prefix: &str) -> String {
@@ -397,4 +397,36 @@ async fn list_and_retrieve_refunds() {
 
     assert_eq!(refunds.len(), 5);
     assert_eq!(fetched, refunds[0]);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn refund_of_a_missing_payment_is_not_found() {
+    let error = Client::sandbox()
+        .refunds()
+        .create(&CreateRefund::new("999", "rs-thawani test"))
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn refund_of_a_refunded_payment_is_rejected() {
+    // Borrows a payment that is already refunded, so nothing changes for
+    // whoever owns it.
+    let client = Client::sandbox();
+    let refunded = client.refunds().list(1, 1).await.unwrap().remove(0);
+    let payment_id = refunded
+        .payment_id
+        .expect("a payment id on a listed refund");
+
+    let error = client
+        .refunds()
+        .create(&CreateRefund::new(payment_id, "rs-thawani test"))
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.as_api().unwrap().code, Some(4301));
 }

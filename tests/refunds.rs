@@ -1,9 +1,9 @@
 mod common;
 
 use common::{client, fixture};
-use rs_thawani::TransactionStatus;
+use rs_thawani::{CreateRefund, TransactionStatus};
 use serde_json::json;
-use wiremock::matchers::{header, method, path, query_param};
+use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 #[tokio::test]
@@ -61,4 +61,72 @@ async fn list_should_send_the_page_number_as_skip() {
     assert_eq!(refunds.len(), 2);
     assert_eq!(refunds[1].refund_id, "2026121085801");
     assert_eq!(refunds[1].metadata["refund_reference"], "GFR-4");
+}
+
+#[tokio::test]
+async fn create_should_post_a_full_refund() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/refunds"))
+        .and(header("thawani-api-key", "secret"))
+        .and(body_json(json!({
+            "payment_id": "2026121085804",
+            "reason": "Bytes order refund",
+            "metadata": {"refund_reference": "bytes-refund-P32MU5qwkfykYdhUYDn5sk"}
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("refund")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let refund = client(&server)
+        .refunds()
+        .create(
+            &CreateRefund::new("2026121085804", "Bytes order refund")
+                .metadata("refund_reference", "bytes-refund-P32MU5qwkfykYdhUYDn5sk"),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(refund.refund_id, "2026121085805");
+    assert_eq!(refund.amount, 990);
+}
+
+#[tokio::test]
+async fn create_should_send_the_amount_for_a_partial_refund() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(body_json(json!({
+            "payment_id": "2026121085804",
+            "reason": "One item returned",
+            "metadata": {},
+            "amount": 500
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("refund")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let request = CreateRefund::new("2026121085804", "One item returned").amount(500);
+
+    client(&server).refunds().create(&request).await.unwrap();
+}
+
+#[tokio::test]
+async fn create_should_surface_the_already_refunded_code() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "success": false, "code": 4301, "description": "Payment already refunded"
+        })))
+        .mount(&server)
+        .await;
+
+    let error = client(&server)
+        .refunds()
+        .create(&CreateRefund::new("2026121085804", "Paid twice"))
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.as_api().unwrap().code, Some(4301));
 }

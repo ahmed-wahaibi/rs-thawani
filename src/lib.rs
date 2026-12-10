@@ -17,7 +17,7 @@ pub use client::{Client, Environment};
 pub use customers::{Customer, Customers};
 pub use error::{ApiError, Error, FieldError, Result};
 pub use payments::{Payment, Payments, TransactionStatus};
-pub use refunds::{Refund, Refunds};
+pub use refunds::{CreateRefund, Refund, Refunds};
 
 /// Reads a JSON `null` as the type's default value. Thawani sends `null`
 /// where an empty list or object would be expected.
