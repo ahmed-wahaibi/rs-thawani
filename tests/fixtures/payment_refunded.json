@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "code": 2000,
+  "description": "Payment retrieved successfully",
+  "data": {
+    "activity": "Thawani",
+    "payment_id": "2026121085804",
+    "masked_card": "4242 42XX XXXX 4242",
+    "card_type": "Debit",
+    "status": "Successful",
+    "reason": null,
+    "amount": 990,
+    "fee": 14,
+    "refunded": true,
+    "refunds": [
+      {
+        "amount": 990,
+        "refund_id": "2026121085805",
+        "status": "successful",
+        "reason": "Bytes order refund",
+        "metadata": {
+          "refund_reference": "bytes-refund-P32MU5qwkfykYdhUYDn5sk"
+        },
+        "created_at": "2026-12-10T03:45:44.8600899"
+      }
+    ],
+    "checkout_invoice": "20261210244062",
+    "created_at": "2026-12-10T03:43:49.5084547"
+  }
+}

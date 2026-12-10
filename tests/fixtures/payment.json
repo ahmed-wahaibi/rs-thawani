@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "code": 2000,
+  "description": "Payment retrieved successfully",
+  "data": {
+    "activity": "Thawani",
+    "payment_id": "2026121085863",
+    "masked_card": "4242 42XX XXXX 4242",
+    "card_type": "Debit",
+    "status": "Successful",
+    "reason": null,
+    "amount": 21450,
+    "fee": 321,
+    "refunded": false,
+    "refunds": [],
+    "checkout_invoice": "20261210244183",
+    "created_at": "2026-12-10T07:54:07.1355067"
+  }
+}

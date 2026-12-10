@@ -291,3 +291,48 @@ async fn delete_missing_customer_is_not_found() {
 
     assert!(error.is_not_found());
 }
+
+/// A paid session that somebody left in the shared sandbox. Paying needs a
+/// browser and a test card, so the tests borrow one instead of making it.
+async fn any_paid_invoice(client: &Client) -> String {
+    client
+        .checkout()
+        .list(100, 1)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|session| session.is_paid())
+        .expect("a paid session in the sandbox")
+        .invoice
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_payments_for_invoice() {
+    let client = Client::sandbox();
+    let invoice = any_paid_invoice(&client).await;
+
+    let payments = client
+        .payments()
+        .list_for_invoice(&invoice, 10, 1)
+        .await
+        .unwrap();
+
+    assert!(!payments.is_empty());
+    assert_eq!(
+        payments[0].checkout_invoice.as_deref(),
+        Some(invoice.as_str())
+    );
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_payments_for_unknown_invoice_is_empty() {
+    let payments = Client::sandbox()
+        .payments()
+        .list_for_invoice("000", 10, 1)
+        .await
+        .unwrap();
+
+    assert!(payments.is_empty());
+}

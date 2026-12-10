@@ -1,8 +1,9 @@
 //! Payments: the charges made against a session or a payment intent.
 
+use reqwest::Method;
 use serde::{Deserialize, Deserializer};
 
-use crate::{Refund, null_as_default};
+use crate::{Client, Refund, Result, null_as_default};
 
 /// How a payment or a refund ended up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,4 +67,55 @@ pub struct Payment {
     pub payment_intent: Option<String>,
     /// When the payment was made, as sent by Thawani (UTC, ISO 8601).
     pub created_at: String,
+}
+
+/// Access to payments. Get one with [`Client::payments`].
+#[derive(Debug, Clone, Copy)]
+pub struct Payments<'a> {
+    client: &'a Client,
+}
+
+impl Client {
+    /// Payments: look up the charges behind a session or a payment intent.
+    pub fn payments(&self) -> Payments<'_> {
+        Payments { client: self }
+    }
+}
+
+impl Payments<'_> {
+    /// Lists the payments made against a checkout session, found by the
+    /// session's invoice number. `limit` is the page size and `page` starts
+    /// at 1.
+    pub async fn list_for_invoice(
+        &self,
+        checkout_invoice: &str,
+        limit: u32,
+        page: u32,
+    ) -> Result<Vec<Payment>> {
+        self.list("checkout_invoice", checkout_invoice, limit, page)
+            .await
+    }
+
+    /// Lists the payments made against a payment intent. `limit` is the page
+    /// size and `page` starts at 1.
+    pub async fn list_for_payment_intent(
+        &self,
+        payment_intent_id: &str,
+        limit: u32,
+        page: u32,
+    ) -> Result<Vec<Payment>> {
+        self.list("payment_intent", payment_intent_id, limit, page)
+            .await
+    }
+
+    /// Thawani refuses to list payments without one of the two filters.
+    async fn list(&self, filter: &str, value: &str, limit: u32, page: u32) -> Result<Vec<Payment>> {
+        let request = self
+            .client
+            .request(Method::GET, &["payments"])
+            // `skip` is a page number that starts at 1, as everywhere else.
+            .query(&[("limit", limit), ("skip", page.max(1))])
+            .query(&[(filter, value)]);
+        self.client.execute(request).await
+    }
 }

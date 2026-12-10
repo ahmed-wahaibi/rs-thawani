@@ -16,7 +16,7 @@ pub use checkout::{Checkout, CreateSession, PaymentStatus, Product, Session};
 pub use client::{Client, Environment};
 pub use customers::{Customer, Customers};
 pub use error::{ApiError, Error, FieldError, Result};
-pub use payments::{Payment, TransactionStatus};
+pub use payments::{Payment, Payments, TransactionStatus};
 pub use refunds::Refund;
 
 /// Reads a JSON `null` as the type's default value. Thawani sends `null`
