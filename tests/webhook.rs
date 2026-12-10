@@ -72,3 +72,16 @@ fn verify_signature_should_reject_a_signature_that_is_not_hex() {
         ));
     }
 }
+
+#[test]
+fn verify_signature_should_reject_hex_with_a_sign_prefix() {
+    // "+b" would parse as a number, but it is not hex.
+    let signature = SIGNATURE.replacen("b5", "+b", 1);
+
+    assert!(!webhook::verify_signature(
+        SECRET,
+        BODY.as_bytes(),
+        TIMESTAMP,
+        &signature
+    ));
+}

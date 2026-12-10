@@ -1,0 +1,27 @@
+{
+  "data": {
+    "session_id": "checkout_randomsessionidgoeshere",
+    "client_reference_id": "123412",
+    "customer": null,
+    "card": null,
+    "invoice": "123456",
+    "products": [
+      {
+        "name": "product 1",
+        "unit_amount": 100,
+        "quantity": 1
+      }
+    ],
+    "total_amount": 100,
+    "currency": "OMR",
+    "payment_status": "paid",
+    "save_card_on_success": false,
+    "metadata": {
+      "Customer name": "somename",
+      "order id": "0"
+    },
+    "created_at": "2024-11-19T09:26:40.7131505Z",
+    "expire_at": "2024-11-20T09:26:40.6107875Z"
+  },
+  "event_type": "checkout.completed"
+}

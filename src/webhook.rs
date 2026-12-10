@@ -47,7 +47,7 @@ pub fn verify_signature(secret: &str, body: &[u8], timestamp: &str, signature: &
 }
 
 fn decode_hex(hex: &str) -> Option<Vec<u8>> {
-    if !hex.is_ascii() || hex.len() % 2 != 0 {
+    if hex.len() % 2 != 0 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return None;
     }
     (0..hex.len())
