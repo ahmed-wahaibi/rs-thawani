@@ -652,3 +652,29 @@ async fn list_payment_methods_returns_the_saved_card() {
     assert_eq!(card.brand.as_deref(), Some("Visa"));
     assert_eq!(card.customer.as_ref().unwrap().id, SAVED_CARD_CUSTOMER);
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn confirm_payment_intent_on_a_saved_card_asks_for_approval() {
+    let client = Client::sandbox();
+    let created = client
+        .payment_intents()
+        .create(&new_payment_intent(&unique("intent-saved-card")).payment_method(SAVED_CARD))
+        .await
+        .unwrap();
+    assert_eq!(created.status, PaymentIntentStatus::RequiresConfirmation);
+
+    let confirmed = client.payment_intents().confirm(&created.id).await.unwrap();
+
+    // The charge itself needs the cardholder to enter an OTP at this URL.
+    assert_eq!(confirmed.status, PaymentIntentStatus::RequiresAction);
+    let next = confirmed.next_action.expect("a next action");
+    assert!(
+        next.url
+            .expect("a URL to send the customer to")
+            .contains("/pay/authorize/")
+    );
+
+    // Nothing was charged, so tidy up.
+    client.payment_intents().cancel(&created.id).await.unwrap();
+}

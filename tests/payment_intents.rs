@@ -222,28 +222,63 @@ async fn confirm_with_should_send_the_card_and_amount() {
 }
 
 #[tokio::test]
-async fn confirm_should_read_the_next_action() {
+async fn create_with_a_card_should_wait_for_confirmation() {
     let server = MockServer::start().await;
-    let mut body = fixture("payment_intent");
-    body["data"]["status"] = json!("requires_action");
-    body["data"]["next_action"] = json!({
-        "url": "https://uatcheckout.thawani.om/authenticate/abc",
-        "return_url": "https://example.com/return"
-    });
     Mock::given(method("POST"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(body))
+        .and(path("/api/v1/payment_intents"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(fixture("payment_intent_requires_confirmation")),
+        )
         .mount(&server)
         .await;
 
     let intent = client(&server)
         .payment_intents()
-        .confirm("pi_abc")
+        .create(
+            &CreatePaymentIntent::new("rs-thawani-issue28-1796896119-pi", 1200)
+                .return_url("https://example.com/return")
+                .payment_method("card_OgjQ0jLEihPztKt3OCCRQdwGem"),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(intent.status, PaymentIntentStatus::RequiresConfirmation);
+    assert_eq!(
+        intent.payment_method.as_deref(),
+        Some("card_OgjQ0jLEihPztKt3OCCRQdwGem")
+    );
+}
+
+#[tokio::test]
+async fn confirm_should_read_the_next_action() {
+    // Captured from the sandbox after confirming an intent on a saved card.
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path(
+            "/api/v1/payment_intents/pi_j9CW2LUsIFFnnybnBSXB/confirm",
+        ))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("payment_intent_requires_action")),
+        )
+        .mount(&server)
+        .await;
+
+    let intent = client(&server)
+        .payment_intents()
+        .confirm("pi_j9CW2LUsIFFnnybnBSXB")
         .await
         .unwrap();
 
     assert_eq!(intent.status, PaymentIntentStatus::RequiresAction);
+    let next = intent.next_action.unwrap();
+    assert!(
+        next.url
+            .unwrap()
+            .starts_with("https://uatcheckout.thawani.om/api/v1/pay/authorize/")
+    );
     assert_eq!(
-        intent.next_action.unwrap().url.as_deref(),
-        Some("https://uatcheckout.thawani.om/authenticate/abc")
+        next.return_url.as_deref(),
+        Some("https://example.com/return")
     );
 }
