@@ -51,3 +51,64 @@ async fn list_for_payment_intent_should_filter_by_payment_intent() {
 
     assert!(result.is_ok());
 }
+
+#[tokio::test]
+async fn retrieve_should_get_the_payment_by_id() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/payments/2026121085863"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let payment = client(&server)
+        .payments()
+        .retrieve("2026121085863")
+        .await
+        .unwrap();
+
+    assert_eq!(payment.masked_card.as_deref(), Some("4242 42XX XXXX 4242"));
+    assert_eq!(payment.checkout_invoice.as_deref(), Some("20261210244183"));
+    assert!(!payment.refunded);
+}
+
+#[tokio::test]
+async fn retrieve_should_read_the_refunds_of_a_refunded_payment() {
+    // Refunds nested in a payment come without a payment_id of their own.
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_refunded")))
+        .mount(&server)
+        .await;
+
+    let payment = client(&server)
+        .payments()
+        .retrieve("2026121085804")
+        .await
+        .unwrap();
+
+    assert!(payment.refunded);
+    assert_eq!(payment.refunds.len(), 1);
+    assert_eq!(payment.refunds[0].refund_id, "2026121085805");
+    assert_eq!(payment.refunds[0].payment_id, None);
+}
+
+#[tokio::test]
+async fn retrieve_should_report_a_missing_payment_as_not_found() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(serde_json::json!({
+            "success": false, "code": 4003, "description": "Payment not found"
+        })))
+        .mount(&server)
+        .await;
+
+    let error = client(&server)
+        .payments()
+        .retrieve("999")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

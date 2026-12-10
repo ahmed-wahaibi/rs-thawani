@@ -118,4 +118,10 @@ impl Payments<'_> {
             .query(&[(filter, value)]);
         self.client.execute(request).await
     }
+
+    /// Fetches a payment by its id.
+    pub async fn retrieve(&self, payment_id: &str) -> Result<Payment> {
+        let request = self.client.request(Method::GET, &["payments", payment_id]);
+        self.client.execute(request).await
+    }
 }

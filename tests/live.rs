@@ -336,3 +336,37 @@ async fn list_payments_for_unknown_invoice_is_empty() {
 
     assert!(payments.is_empty());
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_payment() {
+    let client = Client::sandbox();
+    let invoice = any_paid_invoice(&client).await;
+    let listed = client
+        .payments()
+        .list_for_invoice(&invoice, 1, 1)
+        .await
+        .unwrap()
+        .remove(0);
+
+    let fetched = client
+        .payments()
+        .retrieve(&listed.payment_id)
+        .await
+        .unwrap();
+
+    assert_eq!(fetched.payment_id, listed.payment_id);
+    assert_eq!(fetched.amount, listed.amount);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn retrieve_missing_payment_is_not_found() {
+    let error = Client::sandbox()
+        .payments()
+        .retrieve("999")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

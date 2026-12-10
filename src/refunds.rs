@@ -11,8 +11,9 @@ use crate::{TransactionStatus, null_as_default};
 pub struct Refund {
     /// Thawani's id for the refund.
     pub refund_id: String,
-    /// The payment that was refunded.
-    pub payment_id: String,
+    /// The payment that was refunded. Missing when the refund is listed
+    /// inside its own [`Payment`](crate::Payment).
+    pub payment_id: Option<String>,
     /// Amount refunded, in baisa.
     pub amount: u64,
     /// Whether the refund went through.
