@@ -430,3 +430,31 @@ async fn refund_of_a_refunded_payment_is_rejected() {
 
     assert_eq!(error.as_api().unwrap().code, Some(4301));
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_payment_methods_of_a_customer_without_cards_is_empty() {
+    let client = Client::sandbox();
+    let customer = client
+        .customers()
+        .create(&unique("no-cards"))
+        .await
+        .unwrap();
+
+    let cards = client.payment_methods().list(&customer.id).await.unwrap();
+
+    assert!(cards.is_empty());
+    let _ = cleanup_customer(&customer.id).await;
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_payment_methods_of_a_missing_customer_is_not_found() {
+    let error = Client::sandbox()
+        .payment_methods()
+        .list("cus_does_not_exist")
+        .await
+        .unwrap_err();
+
+    assert!(error.is_not_found());
+}

@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "code": 2000,
+  "description": "Payment methods retrieved successfully",
+  "data": [
+    {
+      "id": "card_zK5a7sd98wdwe78TbiSUyLUjann6xFx",
+      "bin": 424242,
+      "masked_card": "XXXX XXXX XXXX 4242",
+      "expiry_month": 12,
+      "expiry_year": 2030,
+      "nickname": "Personal",
+      "brand": "Visa",
+      "card_type": "Debit"
+    },
+    {
+      "id": "card_second",
+      "bin": "445653",
+      "masked_card": "XXXX XXXX XXXX 1096",
+      "expiry_month": "1",
+      "expiry_year": null,
+      "nickname": null,
+      "brand": "Visa",
+      "card_type": "Credit"
+    }
+  ]
+}
