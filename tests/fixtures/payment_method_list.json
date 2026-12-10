@@ -1,17 +1,21 @@
 {
   "success": true,
   "code": 2000,
-  "description": "Payment methods retrieved successfully",
+  "description": "Payment method retrieved successfully",
   "data": [
     {
-      "id": "card_zK5a7sd98wdwe78TbiSUyLUjann6xFx",
+      "id": "card_OgjQ0jLEihPztKt3OCCRQdwGem",
       "bin": 424242,
-      "masked_card": "XXXX XXXX XXXX 4242",
+      "masked_card": "4242 42XX XXXX 4242",
       "expiry_month": 12,
       "expiry_year": 2030,
-      "nickname": "Personal",
+      "nickname": "anything",
       "brand": "Visa",
-      "card_type": "Debit"
+      "card_type": "Debit",
+      "customer": {
+        "id": "cus_0iuO8hc2ollSHwgQ",
+        "customer_client_id": "rs-thawani-issue28-1796896119"
+      }
     },
     {
       "id": "card_second",

@@ -21,6 +21,13 @@ fn unique(prefix: &str) -> String {
     format!("rs-thawani-{prefix}-{nanos}")
 }
 
+/// A customer and card saved in the sandbox on 2026-12-10 by paying a
+/// session with Thawani's test card. Saving a card takes a browser, so the
+/// tests reuse this one. If the sandbox is ever wiped, pay a new session
+/// with `save_card_on_success(true)` and update these two ids.
+const SAVED_CARD_CUSTOMER: &str = "cus_0iuO8hc2ollSHwgQ";
+const SAVED_CARD: &str = "card_OgjQ0jLEihPztKt3OCCRQdwGem";
+
 /// Removes a customer made by a test. Uses a plain HTTP call so tests do
 /// not depend on endpoints that are tested elsewhere.
 async fn cleanup_customer(customer_id: &str) -> reqwest::Result<()> {
@@ -629,4 +636,19 @@ async fn confirm_payment_intent_with_a_missing_card_is_not_found() {
         .unwrap_err();
 
     assert!(error.is_not_found());
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_payment_methods_returns_the_saved_card() {
+    let cards = Client::sandbox()
+        .payment_methods()
+        .list(SAVED_CARD_CUSTOMER)
+        .await
+        .unwrap();
+
+    let card = cards.iter().find(|card| card.id == SAVED_CARD).unwrap();
+    assert_eq!(card.bin, Some(424242));
+    assert_eq!(card.brand.as_deref(), Some("Visa"));
+    assert_eq!(card.customer.as_ref().unwrap().id, SAVED_CARD_CUSTOMER);
 }

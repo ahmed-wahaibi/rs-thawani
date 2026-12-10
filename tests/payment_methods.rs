@@ -24,13 +24,16 @@ async fn list_should_ask_for_the_cards_of_one_customer() {
         .unwrap();
 
     assert_eq!(cards.len(), 2);
-    assert_eq!(cards[0].id, "card_zK5a7sd98wdwe78TbiSUyLUjann6xFx");
-    assert_eq!(cards[0].masked_card.as_deref(), Some("XXXX XXXX XXXX 4242"));
+    assert_eq!(cards[0].id, "card_OgjQ0jLEihPztKt3OCCRQdwGem");
+    assert_eq!(cards[0].bin, Some(424242));
+    assert_eq!(cards[0].masked_card.as_deref(), Some("4242 42XX XXXX 4242"));
     assert_eq!(
         (cards[0].expiry_month, cards[0].expiry_year),
         (Some(12), Some(2030))
     );
+    assert_eq!(cards[0].nickname.as_deref(), Some("anything"));
     assert_eq!(cards[0].brand.as_deref(), Some("Visa"));
+    assert_eq!(cards[0].card_type.as_deref(), Some("Debit"));
 }
 
 #[tokio::test]
@@ -128,4 +131,23 @@ async fn delete_should_report_a_missing_card_as_not_found() {
         .unwrap_err();
 
     assert!(error.is_not_found());
+}
+
+#[tokio::test]
+async fn list_should_include_the_customer_who_owns_the_card() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_method_list")))
+        .mount(&server)
+        .await;
+
+    let cards = client(&server)
+        .payment_methods()
+        .list("cus_0iuO8hc2ollSHwgQ")
+        .await
+        .unwrap();
+
+    let owner = cards[0].customer.as_ref().unwrap();
+    assert_eq!(owner.id, "cus_0iuO8hc2ollSHwgQ");
+    assert!(cards[1].customer.is_none());
 }

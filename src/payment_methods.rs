@@ -4,7 +4,7 @@ use reqwest::Method;
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
-use crate::{Client, Error, Result, number_or_string};
+use crate::{Client, Customer, Error, Result, number_or_string};
 
 /// A saved card.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -30,6 +30,8 @@ pub struct PaymentMethod {
     pub brand: Option<String>,
     /// `Debit` or `Credit`.
     pub card_type: Option<String>,
+    /// The customer the card belongs to.
+    pub customer: Option<Customer>,
 }
 
 /// Access to saved cards. Get one with [`Client::payment_methods`].
