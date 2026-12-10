@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "code": 2001,
+  "description": "Payment intent added successfully",
+  "data": {
+    "id": "pi_dVEoYwWcFGUBq4Ppj1Rt",
+    "client_reference_id": "rs-thawani-pi-1796890895",
+    "amount": 1000,
+    "currency": "OMR",
+    "payment_method": null,
+    "next_action": null,
+    "status": "requires_payment_method",
+    "metadata": {
+      "customer": "rs-thawani tests"
+    },
+    "created_at": "2026-12-10T08:21:35.6201566Z",
+    "expire_at": "2026-12-10T08:51:35.6195797Z"
+  }
+}

@@ -8,6 +8,7 @@ mod checkout;
 mod client;
 mod customers;
 mod error;
+mod payment_intents;
 mod payment_methods;
 mod payments;
 mod refunds;
@@ -17,6 +18,9 @@ pub use checkout::{Checkout, CreateSession, PaymentStatus, Product, Session};
 pub use client::{Client, Environment};
 pub use customers::{Customer, Customers};
 pub use error::{ApiError, Error, FieldError, Result};
+pub use payment_intents::{
+    CreatePaymentIntent, NextAction, PaymentIntent, PaymentIntentStatus, PaymentIntents,
+};
 pub use payment_methods::{PaymentMethod, PaymentMethods};
 pub use payments::{Payment, Payments, TransactionStatus};
 pub use refunds::{CreateRefund, Refund, Refunds};

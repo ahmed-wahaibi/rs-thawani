@@ -7,7 +7,9 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rs_thawani::{Client, CreateRefund, CreateSession, PaymentStatus};
+use rs_thawani::{
+    Client, CreatePaymentIntent, CreateRefund, CreateSession, PaymentIntentStatus, PaymentStatus,
+};
 
 /// A reference nobody else in the shared sandbox will be using.
 fn unique(prefix: &str) -> String {
@@ -29,6 +31,12 @@ async fn cleanup_customer(customer_id: &str) -> reqwest::Result<()> {
         .send()
         .await?;
     Ok(())
+}
+
+fn new_payment_intent(reference: &str) -> CreatePaymentIntent {
+    CreatePaymentIntent::new(reference, 1000)
+        .return_url("https://example.com/return")
+        .metadata("customer", "rs-thawani tests")
 }
 
 fn new_session(reference: &str) -> CreateSession {
@@ -469,4 +477,36 @@ async fn delete_missing_payment_method_is_not_found() {
         .unwrap_err();
 
     assert!(error.is_not_found());
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn create_payment_intent() {
+    let reference = unique("intent");
+
+    let intent = Client::sandbox()
+        .payment_intents()
+        .create(&new_payment_intent(&reference))
+        .await
+        .unwrap();
+
+    assert!(intent.id.starts_with("pi_"));
+    assert_eq!(intent.client_reference_id, reference);
+    assert_eq!(intent.amount, 1000);
+    assert_eq!(intent.status, PaymentIntentStatus::RequiresPaymentMethod);
+}
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn create_payment_intent_below_the_minimum_is_rejected() {
+    let request = CreatePaymentIntent::new(unique("intent-small"), 1)
+        .return_url("https://example.com/return");
+
+    let error = Client::sandbox()
+        .payment_intents()
+        .create(&request)
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.as_api().unwrap().fields[0].field, "amount");
 }

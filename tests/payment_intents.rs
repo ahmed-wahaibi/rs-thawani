@@ -1,0 +1,77 @@
+mod common;
+
+use common::{client, fixture};
+use rs_thawani::{CreatePaymentIntent, PaymentIntentStatus};
+use serde_json::json;
+use wiremock::matchers::{body_json, header, method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+#[tokio::test]
+async fn create_should_post_the_payment_intent_and_return_it() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/payment_intents"))
+        .and(header("thawani-api-key", "secret"))
+        .and(body_json(json!({
+            "amount": 1000,
+            "client_reference_id": "rs-thawani-pi-1796890895",
+            "return_url": "https://example.com/return",
+            "metadata": {"customer": "rs-thawani tests"}
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let intent = client(&server)
+        .payment_intents()
+        .create(
+            &CreatePaymentIntent::new("rs-thawani-pi-1796890895", 1000)
+                .return_url("https://example.com/return")
+                .metadata("customer", "rs-thawani tests"),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(intent.id, "pi_dVEoYwWcFGUBq4Ppj1Rt");
+    assert_eq!(intent.amount, 1000);
+    assert_eq!(intent.status, PaymentIntentStatus::RequiresPaymentMethod);
+    assert_eq!(intent.payment_method, None);
+    assert!(intent.next_action.is_none());
+}
+
+#[tokio::test]
+async fn create_should_send_the_card_and_expiry_only_when_set() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(body_json(json!({
+            "amount": 1000,
+            "client_reference_id": "order-1",
+            "return_url": "https://example.com/return",
+            "metadata": {},
+            "payment_method_id": "card_abc",
+            "expire_in_minutes": 60
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("payment_intent")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let request = CreatePaymentIntent::new("order-1", 1000)
+        .return_url("https://example.com/return")
+        .payment_method("card_abc")
+        .expire_in_minutes(60);
+
+    client(&server)
+        .payment_intents()
+        .create(&request)
+        .await
+        .unwrap();
+}
+
+#[test]
+fn unknown_payment_intent_status_should_still_parse() {
+    let status: PaymentIntentStatus = serde_json::from_value(json!("something_new")).unwrap();
+
+    assert_eq!(status, PaymentIntentStatus::Unknown);
+}
