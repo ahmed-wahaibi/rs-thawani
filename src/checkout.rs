@@ -229,4 +229,14 @@ impl Checkout<'_> {
             .request(Method::GET, &["checkout", "invoice", invoice]);
         self.client.execute(request).await
     }
+
+    /// Lists sessions, newest first. `limit` is the page size and `skip` is
+    /// how many sessions to pass over, so page 3 of 20 is `list(20, 40)`.
+    pub async fn list(&self, limit: u32, skip: u32) -> Result<Vec<Session>> {
+        let request = self
+            .client
+            .request(Method::GET, &["checkout", "session"])
+            .query(&[("limit", limit), ("skip", skip)]);
+        self.client.execute(request).await
+    }
 }

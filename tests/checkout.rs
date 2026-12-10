@@ -3,7 +3,7 @@ mod common;
 use common::{client, fixture};
 use rs_thawani::{Client, CreateSession, Environment, PaymentStatus};
 use serde_json::json;
-use wiremock::matchers::{body_json, header, method, path};
+use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 #[tokio::test]
@@ -217,4 +217,36 @@ async fn retrieve_by_invoice_should_get_the_session_by_invoice_number() {
         session.session_id,
         "checkout_qhe9D82w4ZiV2IK9kDqxSvmH31BcKt2ASoPdjLboJ2PmdZesI5"
     );
+}
+
+#[tokio::test]
+async fn list_should_page_with_limit_and_skip() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/checkout/session"))
+        .and(query_param("limit", "2"))
+        .and(query_param("skip", "10"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session_list")))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let sessions = client(&server).checkout().list(2, 10).await.unwrap();
+
+    assert_eq!(sessions.len(), 2);
+    assert!(sessions[1].is_paid());
+}
+
+#[tokio::test]
+async fn list_should_read_null_products_and_metadata_as_empty() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("session_list")))
+        .mount(&server)
+        .await;
+
+    let sessions = client(&server).checkout().list(2, 0).await.unwrap();
+
+    assert!(sessions[1].products.is_empty());
+    assert!(sessions[1].metadata.is_empty());
 }

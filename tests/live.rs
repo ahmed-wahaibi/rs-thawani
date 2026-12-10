@@ -147,3 +147,17 @@ async fn retrieve_session_by_invoice() {
 
     assert_eq!(fetched.session_id, created.session_id);
 }
+
+#[tokio::test]
+#[ignore = "talks to the UAT sandbox"]
+async fn list_sessions() {
+    let client = Client::sandbox();
+
+    // The sandbox is shared, so this also proves that sessions created by
+    // other integrations parse correctly.
+    let first_page = client.checkout().list(50, 0).await.unwrap();
+    let second_page = client.checkout().list(1, 1).await.unwrap();
+
+    assert_eq!(first_page.len(), 50);
+    assert_eq!(second_page.len(), 1);
+}

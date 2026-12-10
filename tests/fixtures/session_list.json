@@ -1,0 +1,53 @@
+{
+  "success": true,
+  "code": 2000,
+  "description": "sessions retrieved successfully",
+  "data": [
+    {
+      "mode": "payment",
+      "session_id": "checkout_qhe9D82w4ZiV2IK9kDqxSvmH31BcKt2ASoPdjLboJ2PmdZesI5",
+      "client_reference_id": "rs-thawani-probe-1796889630",
+      "customer_id": null,
+      "products": [
+        {
+          "name": "Coffee beans",
+          "unit_amount": 1500,
+          "quantity": 2
+        }
+      ],
+      "total_amount": 3000,
+      "currency": "OMR",
+      "success_url": "https://example.com/success",
+      "cancel_url": "https://example.com/cancel",
+      "return_url": null,
+      "payment_status": "unpaid",
+      "invoice": "20261210244185",
+      "save_card_on_success": false,
+      "metadata": {
+        "customer_name": "Test"
+      },
+      "is_cvv_required": false,
+      "created_at": "2026-12-10T08:00:28.1760274Z",
+      "expire_at": "2026-12-11T08:00:28.1747161Z"
+    },
+    {
+      "mode": "payment",
+      "session_id": "checkout_c4cCVAWleqejyrV0jL5I1pFMfrmPkoiXJiLrqCH1ltwO1PlGz8",
+      "client_reference_id": "order-2",
+      "customer_id": "cus_123",
+      "products": null,
+      "total_amount": 3000,
+      "currency": "OMR",
+      "success_url": "https://example.com/success",
+      "cancel_url": "https://example.com/cancel",
+      "return_url": null,
+      "payment_status": "paid",
+      "invoice": "20261210244183",
+      "save_card_on_success": false,
+      "metadata": null,
+      "is_cvv_required": false,
+      "created_at": "2026-12-10T08:00:28.1760274Z",
+      "expire_at": "2026-12-11T08:00:28.1747161Z"
+    }
+  ]
+}
