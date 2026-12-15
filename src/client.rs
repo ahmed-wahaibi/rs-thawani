@@ -154,7 +154,10 @@ impl Client {
         // is dropped before the error can reach anyone's logs.
         let response = request.send().await.map_err(reqwest::Error::without_url)?;
         let status = response.status();
-        let body = response.bytes().await.map_err(reqwest::Error::without_url)?;
+        let body = response
+            .bytes()
+            .await
+            .map_err(reqwest::Error::without_url)?;
         parse(status.as_u16(), status.is_success(), &body)
     }
 }
