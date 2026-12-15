@@ -1,7 +1,8 @@
 use std::fmt;
 use std::time::Duration;
 
-use reqwest::{Method, RequestBuilder, Url};
+use reqwest::header::HeaderValue;
+use reqwest::{Method, RequestBuilder, Url, redirect};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -11,6 +12,23 @@ use crate::error::{ApiError, Result};
 // Published in Thawani's docs for anyone to test with. They only work on UAT.
 const SANDBOX_SECRET_KEY: &str = "rRQ26GcsZzoEhbrP2HZvLYDbn9C9et";
 const SANDBOX_PUBLISHABLE_KEY: &str = "HGvTMLDssJghr9tlN9gr4DVYt0qyBy";
+
+const API_KEY_HEADER: &str = "thawani-api-key";
+
+/// The HTTP client used unless you bring your own.
+///
+/// Redirects are switched off. The secret key travels in a custom header,
+/// and reqwest only strips well known headers such as `Authorization` when a
+/// redirect crosses to another host. Following a redirect would hand the key,
+/// and with it every customer's session data, to whoever the redirect names.
+/// Thawani's API never redirects, so a redirect is reported as an error.
+fn default_http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .redirect(redirect::Policy::none())
+        .referer(false)
+        .build()
+        .expect("the default reqwest client can be built")
+}
 
 /// Which Thawani environment to talk to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,7 +76,7 @@ impl Client {
         environment: Environment,
     ) -> Self {
         Self {
-            http: reqwest::Client::new(),
+            http: default_http_client(),
             base_url: environment.base_url(),
             secret_key: secret_key.into(),
             publishable_key: publishable_key.into(),
@@ -84,6 +102,10 @@ impl Client {
     }
 
     /// Uses your own `reqwest::Client`, for example to go through a proxy.
+    ///
+    /// Build it with `redirect(reqwest::redirect::Policy::none())`. reqwest
+    /// follows redirects by default and keeps the `thawani-api-key` header
+    /// when doing so, even to another host, which would leak your secret key.
     pub fn with_http_client(mut self, http: reqwest::Client) -> Self {
         self.http = http;
         self
@@ -102,10 +124,16 @@ impl Client {
         if let Ok(mut segments) = url.path_segments_mut() {
             segments.pop_if_empty().extend(["api", "v1"]).extend(path);
         }
-        self.http
-            .request(method, url)
-            .header("thawani-api-key", &self.secret_key)
-            .timeout(self.timeout)
+        let request = self.http.request(method, url).timeout(self.timeout);
+        match HeaderValue::from_str(&self.secret_key) {
+            Ok(mut key) => {
+                // Keeps the key out of `Debug` output and HTTP tracing.
+                key.set_sensitive(true);
+                request.header(API_KEY_HEADER, key)
+            }
+            // Let reqwest report the invalid key when the request is sent.
+            Err(_) => request.header(API_KEY_HEADER, self.secret_key.as_str()),
+        }
     }
 
     /// The hosted payment page for a session.
@@ -121,9 +149,12 @@ impl Client {
 
     /// Sends the request and returns the `data` part of Thawani's reply.
     pub(crate) async fn execute<T: DeserializeOwned>(&self, request: RequestBuilder) -> Result<T> {
-        let response = request.send().await?;
+        // reqwest puts the request URL in its errors. The URL can hold a
+        // customer id or an order reference, which often is an email, so it
+        // is dropped before the error can reach anyone's logs.
+        let response = request.send().await.map_err(reqwest::Error::without_url)?;
         let status = response.status();
-        let body = response.bytes().await?;
+        let body = response.bytes().await.map_err(reqwest::Error::without_url)?;
         parse(status.as_u16(), status.is_success(), &body)
     }
 }

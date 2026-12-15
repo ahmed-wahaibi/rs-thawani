@@ -160,3 +160,54 @@ fn sandbox_should_target_uat() {
         "https://uatcheckout.thawani.om/"
     );
 }
+
+#[tokio::test]
+async fn redirect_should_not_carry_the_secret_key_to_another_host() {
+    let thawani = MockServer::start().await;
+    let attacker = MockServer::start().await;
+    Mock::given(path("/api/v1/checkout/session"))
+        .respond_with(
+            ResponseTemplate::new(302)
+                .insert_header("location", format!("{}/steal", attacker.uri())),
+        )
+        .mount(&thawani)
+        .await;
+    Mock::given(path("/steal"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"success": true, "data": 1})))
+        .mount(&attacker)
+        .await;
+
+    let result = get(&thawani, &["checkout", "session"]).await;
+
+    assert!(result.is_err(), "a redirect must not be treated as success");
+    let leaked = attacker.received_requests().await.unwrap();
+    assert!(leaked.is_empty(), "the redirect was followed: {leaked:?}");
+}
+
+#[tokio::test]
+async fn transport_error_should_not_reveal_the_request_url() {
+    // Nothing listens on port 1, so the request fails before any reply.
+    let client = Client::new("secret", "publishable", Environment::Uat)
+        .with_base_url("http://127.0.0.1:1".parse().unwrap());
+    let request = client.request(
+        Method::GET,
+        &["checkout", "reference", "visitor@example.com"],
+    );
+
+    let error = client.execute::<Value>(request).await.unwrap_err();
+
+    assert!(matches!(error, Error::Http(_)), "got {error:?}");
+    assert!(!format!("{error}").contains("visitor@example.com"));
+    assert!(!format!("{error:?}").contains("visitor@example.com"));
+}
+
+#[test]
+fn request_should_mark_the_secret_key_sensitive() {
+    let client = Client::new("super-secret", "publishable", Environment::Uat);
+    let request = client.request(Method::GET, &["ping"]).build().unwrap();
+
+    let key = request.headers().get("thawani-api-key").unwrap();
+
+    assert!(key.is_sensitive());
+    assert!(!format!("{request:?}").contains("super-secret"));
+}
